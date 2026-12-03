@@ -248,3 +248,18 @@ footer small{opacity:.7}
   .about-tx h2{font-size:1.9rem}
   .about-tx p{font-size:1rem}
 }
+
+/* eventos en el calendario y en la reserva */
+.cal .d.evd{background:linear-gradient(160deg,#FFE3F0,#F1E4FF);border-color:var(--pink);position:relative}
+.cal .d.evd::after{content:'🎉';position:absolute;top:2px;right:4px;font-size:.7rem;line-height:1}
+.cal .d .evn{font-family:Nunito;font-size:.58rem;font-weight:800;color:var(--pink-d);line-height:1;margin-top:2px;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-top:10px}
+.ctr b{display:block;color:var(--ink)}.ctr small{color:var(--ink-s);font-weight:700;font-size:.85rem}
+.stp{display:flex;align-items:center;gap:6px;flex:none}
+.stp button{width:38px;height:38px;border-radius:50%;border:2px solid var(--pink);background:#fff;color:var(--pink-d);font-size:1.3rem;font-weight:800;cursor:pointer;line-height:1}
+.stp button:hover{background:var(--pink-xs)}
+.f .stp input{width:54px;text-align:center;font-family:Fredoka;font-weight:700;font-size:1.15rem;padding:6px 4px;margin:0}
+.ev .full{font-weight:800;color:#9B2C2C;font-size:.9rem;margin-bottom:10px}
+@media (max-width:560px){.cal .d .evn{display:none}}
+#modeEvLbl{grid-column:1/-1}
+[hidden]{display:none!important}

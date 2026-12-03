@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/base.css?v=1">
-<link rel="stylesheet" href="assets/css/web.css?v=2">
+<link rel="stylesheet" href="assets/css/web.css?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"EventVenue","name":"Emma Magic Party","address":{"@type":"PostalAddress","streetAddress":"Avenida de Pablo Iglesias, 10","postalCode":"28914","addressLocality":"Leganés","addressRegion":"Madrid","addressCountry":"ES"},"telephone":"+34653548310","sameAs":["https://www.instagram.com/emmamagicparty/"],"maximumAttendeeCapacity":52}</script>
 </head>
 <body>
@@ -181,28 +181,34 @@
     <h3 id="modalDate"></h3>
     <form id="bookingForm" class="f" novalidate>
       <fieldset><legend>1. ¿Qué quieres reservar?</legend>
-        <div class="mode"><label><input type="radio" name="mode" value="sala" checked><span>Solo la sala</span></label><label><input type="radio" name="mode" value="pack"><span>Un pack</span></label></div>
+        <div class="mode"><label id="modeEvLbl" hidden><input type="radio" name="mode" value="evento"><span>🎟️ Plaza en el evento</span></label><label><input type="radio" name="mode" value="sala" checked><span>Solo la sala</span></label><label><input type="radio" name="mode" value="pack"><span>Un pack</span></label></div>
+      </fieldset>
+      <fieldset id="evBlock" hidden><legend>2. Plazas para el evento</legend><div class="opts" id="evOptions"></div>
+        <div class="ctr"><div><b>Adulto + peque</b><small id="evAdultPr"></small></div><div class="stp"><button type="button" data-step="evAdults" data-d="-1" aria-label="Quitar">−</button><input id="evAdults" type="number" min="1" value="1" inputmode="numeric" aria-label="Adulto + peque"><button type="button" data-step="evAdults" data-d="1" aria-label="Añadir">+</button></div></div>
+        <div class="ctr"><div><b>Acompañantes</b><small id="evCompPr"></small></div><div class="stp"><button type="button" data-step="evComps" data-d="-1" aria-label="Quitar">−</button><input id="evComps" type="number" min="0" value="0" inputmode="numeric" aria-label="Acompañantes"><button type="button" data-step="evComps" data-d="1" aria-label="Añadir">+</button></div></div>
+        <p class="hint" id="evSeats"></p>
+        <label>Nombre y edad de los peques <small>(opcional)</small><input id="evKids" placeholder="Lucía, 4 años · Hugo, 6 años"></label>
       </fieldset>
       <fieldset id="packBlock" hidden><legend>Elige tu pack <small>(incluye la sala)</small></legend><div class="opts" id="packOptions"></div><div id="packOptBlock"></div></fieldset>
-      <fieldset><legend id="turnLegend">2. Turno</legend><div class="opts" id="planOptions"></div>
+      <fieldset id="turnBlock"><legend id="turnLegend">2. Turno</legend><div class="opts" id="planOptions"></div>
         <div class="two"><label>Horas extra <small>(<span class="exh">25 €</span>/hora)</small><select id="extra_hours"><option value="0">Ninguna</option><option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option></select></label>
         <label class="chk"><input type="checkbox" id="wants_cleaning"><span>Servicio de limpieza (<span class="cln">30 €</span>)</span></label></div>
       </fieldset>
-      <fieldset><legend>3. Tu celebración</legend>
+      <fieldset id="celebBlock"><legend>3. Tu celebración</legend>
         <div class="two"><label>Tipo de celebración<select id="event_type" required></select></label><label>¿Quién lo celebra? <small>(nombre y edad)</small><input id="birthday_child" placeholder="Lucas, 6 años"></label></div>
         <div class="two"><label>Invitados aproximados <small>(máx. <span class="capn">52</span>)</small><input id="guests" type="number" min="1" max="52" inputmode="numeric"></label><label>De ellos, niños<input id="kids" type="number" min="0" max="52" inputmode="numeric"></label></div>
       </fieldset>
-      <fieldset><legend>4. Tus datos</legend>
+      <fieldset><legend id="dataLegend">4. Tus datos</legend>
         <div class="two"><label>Nombre y apellidos<input id="full_name" required autocomplete="name"></label><label>Teléfono (WhatsApp)<input id="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="600 000 000"></label></div>
         <label>Correo electrónico <small>(opcional)</small><input id="email" type="email" autocomplete="email"></label>
         <label>¿Algo que debamos saber? <small>(opcional)</small><textarea id="message" rows="2" placeholder="Temática, alergias, si quieres algún extra…"></textarea></label>
-        <div class="coupon"><input id="coupon_code" placeholder="¿Tienes un cupón?" autocomplete="off"><button type="button" class="btn btn-ghost btn-s" id="applyCoupon">Aplicar</button></div>
-        <p class="hint" id="couponMsg"></p>
+        <div id="couponBlock"><div class="coupon"><input id="coupon_code" placeholder="¿Tienes un cupón?" autocomplete="off"><button type="button" class="btn btn-ghost btn-s" id="applyCoupon">Aplicar</button></div>
+        <p class="hint" id="couponMsg"></p></div>
         <label class="chk"><input type="checkbox" id="privacy" required><span>He leído y acepto la <a href="privacidad.html" target="_blank">política de privacidad</a>.</span></label>
         <input type="text" id="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
       </fieldset>
       <div class="sum" id="sum"></div>
-      <p class="hint">Es una <b>solicitud</b>: la reserva queda confirmada cuando Emma te responde y se abona la fianza de <span class="depn">50 €</span>.</p>
+      <p class="hint" id="reqHint">Es una <b>solicitud</b>: la reserva queda confirmada cuando Emma te responde y se abona la fianza de <span class="depn">50 €</span>.</p>
       <p class="form-msg" id="formMsg"></p>
       <button class="btn btn-pink" type="submit" id="submitBtn" style="width:100%;justify-content:center">Enviar solicitud de reserva</button>
     </form>
@@ -210,7 +216,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/web.js?v=1"></script>
+<script src="assets/js/web.js?v=2"></script>
 <script src="assets/js/track.js" defer></script>
 </body>
 </html>

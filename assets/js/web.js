@@ -68,20 +68,28 @@ async function loadPacks() {
   }).join('');
 }
 
+let EVENTS = [], SEATS = {};
+const eventsOn = d => EVENTS.filter(e => e.event_date === d);
+const seatsLeft = e => e.capacity ? Math.max(0, e.capacity - (SEATS[e.id] || 0)) : null;
 async function loadEvents() {
   const today = ymd(new Date());
   const { data } = await db.from('emma_events').select('*').eq('active', true).gte('event_date', today).order('event_date');
-  if (!data || !data.length) return;
+  EVENTS = data || [];
+  const { data: st } = await db.rpc('emma_event_seats');
+  SEATS = {}; (st || []).forEach(r => { SEATS[r.event_id] = r.taken; });
+  renderCal();
+  if (!EVENTS.length) return;
   $('eventos').hidden = false;
-  $('evs').innerHTML = data.map((e, i) => {
+  $('evs').innerHTML = EVENTS.map((e, i) => {
     const d = new Date(e.event_date + 'T00:00:00');
     const when = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
     const hrs = e.start_time ? ` · ${e.start_time.slice(0, 5)}${e.end_time ? '–' + e.end_time.slice(0, 5) : ''}` : '';
     const msg = encodeURIComponent(`Hola, quiero reservar plaza para «${e.title}» (${when}).`);
+    const left = seatsLeft(e);
     const img = e.image_path ? `<div class="im"><img src="${esc(pubUrl(e.image_path))}" alt="" loading="lazy" style="object-position:center 20%"></div>` : `<div class="im frozen">${i % 2 ? '❄️' : '🎈'}</div>`;
     return `<div class="ev">${img}<div class="bd"><span class="date">📅 <span style="text-transform:capitalize">${when}</span>${hrs}</span><h3>${esc(e.title)}</h3><p class="inc">${esc(e.includes || '')}</p>
       <div class="row">${e.price_adult != null ? `<div class="pr"><b>${eur(e.price_adult)}</b><small>adulto + peque</small></div>` : ''}${e.price_companion != null ? `<div class="pr"><b>${eur(e.price_companion)}</b><small>acompañante</small></div>` : ''}</div>
-      <div class="lim">⏳ Plazas limitadas</div><a class="btn ${i % 2 ? 'btn-lila' : 'btn-pink'}" style="justify-content:center" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${msg}">Reservar plaza</a></div></div>`;
+      ${left === 0 ? `<div class="full">Plazas agotadas</div><a class="btn btn-ghost" style="justify-content:center" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${msg}">Lista de espera por WhatsApp</a>` : `<div class="lim">⏳ ${left != null ? (left === 1 ? 'Queda 1 plaza' : `Quedan ${left} plazas`) : 'Plazas limitadas'}</div><button type="button" class="btn ${i % 2 ? 'btn-lila' : 'btn-pink'}" style="justify-content:center" data-event="${e.id}">Reservar plaza</button>`}</div></div>`;
   }).join('');
 }
 
@@ -126,8 +134,10 @@ function renderCal() {
     const d = new Date(cal.y, cal.m, i), k = ymd(d);
     if (d < today) { h += `<span class="d past">${i}</span>`; continue; }
     const g = dayGroupFor(k);
-    const cls = ['d', k === ymd(today) ? 'today' : '', FESTIVOS.has(k) ? 'fest' : g === 'finde_festivos' ? 'we' : g === 'viernes_visperas' ? 'fri' : ''].join(' ');
-    h += `<button type="button" class="${cls}" data-date="${k}" aria-label="${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}">${i}</button>`;
+    const evs = eventsOn(k);
+    const cls = ['d', k === ymd(today) ? 'today' : '', evs.length ? 'evd' : '', FESTIVOS.has(k) ? 'fest' : g === 'finde_festivos' ? 'we' : g === 'viernes_visperas' ? 'fri' : ''].join(' ');
+    const lbl = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + (evs.length ? ' · evento: ' + evs.map(e => e.title).join(', ') : '');
+    h += `<button type="button" class="${cls}" data-date="${k}" aria-label="${esc(lbl)}" ${evs.length ? `title="${esc(evs.map(e => e.title).join(' · '))}"` : ''}>${i}${evs.length ? `<span class="evn">${esc(evs[0].title)}</span>` : ''}</button>`;
   }
   $('cal').innerHTML = h;
 }
@@ -136,13 +146,40 @@ function initCal() {
   $('calPrev').onclick = () => { if (--cal.m < 0) { cal.m = 11; cal.y--; } renderCal(); };
   $('calNext').onclick = () => { if (++cal.m > 11) { cal.m = 0; cal.y++; } renderCal(); };
   $('cal').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) openModal(b.dataset.date); });
-  $('cal').insertAdjacentHTML('afterend', `<div class="cal-legend"><span><i style="background:var(--pink-xs)"></i>Lunes a jueves</span><span><i style="background:#F3EDFB"></i>Viernes y vísperas</span><span><i style="background:var(--lila-s)"></i>Fin de semana</span><span><i style="background:var(--gold-s)"></i>Festivo</span></div>`);
+  $('cal').insertAdjacentHTML('afterend', `<div class="cal-legend"><span><i style="background:var(--pink-xs)"></i>Lunes a jueves</span><span><i style="background:#F3EDFB"></i>Viernes y vísperas</span><span><i style="background:var(--lila-s)"></i>Fin de semana</span><span><i style="background:var(--gold-s)"></i>Festivo</span><span><i style="background:linear-gradient(160deg,#FFE3F0,#F1E4FF);border-color:var(--pink)"></i>🎉 Evento</span></div>`);
   renderCal();
 }
 
 // ---------- ventana de reserva ----------
 let presetPack = null;
 function mode() { return document.querySelector('input[name="mode"]:checked').value; }
+let presetEvent = null;
+const selectedEvent = () => mode() === 'evento' ? EVENTS.find(e => e.id === document.querySelector('input[name="evsel"]:checked')?.value) : null;
+const intVal = (id, min) => Math.max(min, parseInt($(id).value, 10) || 0);
+function renderEventOptions() {
+  const evs = eventsOn(selectedDate);
+  $('evOptions').innerHTML = evs.length > 1 ? evs.map((e, i) => `<label class="opt"><input type="radio" name="evsel" value="${e.id}" ${(presetEvent ? e.id === presetEvent : i === 0) ? 'checked' : ''}><span class="t">${esc(e.title)}<small>${e.start_time ? e.start_time.slice(0, 5) + (e.end_time ? '–' + e.end_time.slice(0, 5) : '') : ''}</small></span></label>`).join('')
+    : evs.map(e => `<input type="radio" name="evsel" value="${e.id}" checked hidden><div class="opt" style="cursor:default"><span class="t">${esc(e.title)}<small>${e.start_time ? e.start_time.slice(0, 5) + (e.end_time ? '–' + e.end_time.slice(0, 5) : '') : ''}${e.includes ? ' · ' + esc(e.includes) : ''}</small></span></div>`).join('');
+  renderEventPrices();
+}
+function renderEventPrices() {
+  const e = selectedEvent(); if (!e) return;
+  $('evAdultPr').textContent = e.price_adult != null ? eur(e.price_adult) + ' cada entrada' : 'Precio a consultar';
+  $('evCompPr').textContent = e.price_companion != null ? eur(e.price_companion) + ' cada uno' : 'Precio a consultar';
+  const left = seatsLeft(e);
+  $('evSeats').textContent = left == null ? '' : left === 0 ? 'Este evento ya no tiene plazas. Escríbenos por WhatsApp para la lista de espera.' : (left === 1 ? 'Queda 1 plaza.' : `Quedan ${left} plazas.`);
+  if (left != null && left > 0) $('evAdults').max = left;
+}
+function applyMode() {
+  const m = mode(), ev = m === 'evento';
+  $('evBlock').hidden = !ev; $('packBlock').hidden = m !== 'pack';
+  $('turnBlock').hidden = ev; $('celebBlock').hidden = ev; $('couponBlock').hidden = ev;
+  $('dataLegend').textContent = ev ? '3. Tus datos' : '4. Tus datos';
+  $('reqHint').innerHTML = ev ? 'Es una <b>solicitud</b>: tu plaza queda confirmada cuando Emma te responde por WhatsApp.' : `Es una <b>solicitud</b>: la reserva queda confirmada cuando Emma te responde y se abona la fianza de <span class="depn">${eur(RULES.deposit)}</span>.`;
+  $('submitBtn').textContent = ev ? 'Pedir mis plazas' : 'Enviar solicitud de reserva';
+  if (ev) renderEventOptions(); else renderPlanOptions();
+  updateSummary();
+}
 
 function renderPlanOptions() {
   const g = dayGroupFor(selectedDate);
@@ -185,7 +222,19 @@ function totals() {
   const disc = coupon ? (coupon.discount_type === 'hora_extra' ? computeDiscount(0, coupon) : computeDiscount(base, coupon)) : 0;
   return { plan, pack, base, eh, cl, disc, total: Math.max(0, base + eh + cl - disc) };
 }
+function eventTotals() {
+  const e = selectedEvent(), a = intVal('evAdults', 1), c = intVal('evComps', 0);
+  const pa = Number(e?.price_adult || 0), pc = Number(e?.price_companion || 0);
+  return { e, a, c, pa, pc, total: a * pa + c * pc };
+}
 function updateSummary() {
+  if (mode() === 'evento') {
+    const t = eventTotals(); if (!t.e) { $('sum').innerHTML = ''; return; }
+    const rows = [[`${t.e.title} · adulto + peque × ${t.a}`, eur(t.a * t.pa)]];
+    if (t.c) rows.push([`Acompañantes × ${t.c}`, eur(t.c * t.pc)]);
+    $('sum').innerHTML = rows.map(r => `<div class="r"><span>${esc(r[0])}</span><span>${r[1]}</span></div>`).join('') + `<div class="r tot"><span>Total</span><span>${eur(t.total)}</span></div>`;
+    return;
+  }
   const t = totals();
   const rows = [];
   if (t.pack) rows.push([`${t.pack.name} (sala incluida)`, eur(t.base)]);
@@ -197,23 +246,33 @@ function updateSummary() {
     `<div class="r tot"><span>Total orientativo</span><span>${eur(t.total)}</span></div><div class="r" style="font-size:.84rem;color:var(--ink-s)"><span>Fianza (se devuelve después del evento)</span><span>${eur(RULES.deposit)}</span></div>`;
 }
 
-function openModal(date, packId) {
-  selectedDate = date; coupon = null;
+function openModal(date, packId, eventId) {
+  selectedDate = date; coupon = null; presetEvent = eventId || null;
   const d = new Date(date + 'T00:00:00');
   const ds = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); $('modalDate').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
   $('modalDayTag').textContent = GROUPS[dayGroupFor(date)].tag + (FESTIVOS.has(date) ? ' · festivo' : '');
   $('bookingForm').reset(); $('formMsg').textContent = ''; $('formMsg').className = 'form-msg'; $('couponMsg').textContent = '';
   presetPack = packId || presetPack;
-  if (presetPack) document.querySelector('input[name="mode"][value="pack"]').checked = true;
-  $('packBlock').hidden = mode() !== 'pack';
-  renderPackOptions(); renderPlanOptions(); updateSummary();
+  const hasEv = eventsOn(date).length > 0;
+  $('modeEvLbl').hidden = !hasEv;
+  if (hasEv) $('modalDayTag').textContent += ' · 🎉 ' + eventsOn(date).map(e => e.title).join(' · ');
+  if (presetEvent || (hasEv && !packId)) document.querySelector('input[name="mode"][value="evento"]').checked = true;
+  else if (presetPack) document.querySelector('input[name="mode"][value="pack"]').checked = true;
+  $('evAdults').value = 1; $('evComps').value = 0;
+  renderPackOptions(); applyMode();
   $('bookingModal').hidden = false; document.body.style.overflow = 'hidden';
   $('bookingModal').scrollTop = 0;
 }
-function closeModal() { $('bookingModal').hidden = true; document.body.style.overflow = ''; presetPack = null; }
+function closeModal() { $('bookingModal').hidden = true; document.body.style.overflow = ''; presetPack = null; presetEvent = null; }
 
-function okScreen(p) {
+function okScreen(p, et) {
   const d = new Date(p.event_date + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (et) {
+    const plz = `${et.a} ${et.a === 1 ? 'entrada' : 'entradas'} de adulto + peque${et.c ? ` y ${et.c} ${et.c === 1 ? 'acompañante' : 'acompañantes'}` : ''}`;
+    const m = encodeURIComponent(`Hola Emma, soy ${p.full_name}. Acabo de pedir plaza para «${et.e.title}» (${d}): ${plz}. Total ${eur(et.total)}.`);
+    $('bookingForm').innerHTML = `<div class="ok-box"><div class="big">🎉</div><h3>¡Plazas pedidas!</h3><p>Hemos recibido tu petición para <b>${esc(et.e.title)}</b> el <b>${esc(d)}</b>: ${esc(plz)} (total ${eur(et.total)}). Emma te escribirá por WhatsApp para confirmártelo y explicarte cómo pagar.</p><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${m}">💬 Escribir ahora a Emma</a></div>`;
+    return;
+  }
   const msg = encodeURIComponent(`Hola Emma, soy ${p.full_name}. Acabo de pedir el ${d} en la web (${p.event_type}). ¿Está libre?`);
   $('bookingForm').innerHTML = `<div class="ok-box"><div class="big">🎉</div><h3>¡Solicitud enviada!</h3><p>Hemos recibido tu petición para el <b>${esc(d)}</b>. Emma te escribirá por WhatsApp para confirmarte si está libre y cómo dejar la fianza.</p><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${msg}">💬 Escribir ahora a Emma</a></div>`;
 }
@@ -222,7 +281,18 @@ function initForm() {
   $('modalClose').onclick = closeModal;
   $('bookingModal').addEventListener('click', e => { if (e.target.id === 'bookingModal') closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('bookingModal').hidden) closeModal(); });
-  document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', () => { $('packBlock').hidden = mode() !== 'pack'; if (mode() !== 'pack') presetPack = null; renderPlanOptions(); updateSummary(); }));
+  document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', () => { if (mode() !== 'pack') presetPack = null; applyMode(); }));
+  $('evOptions').addEventListener('change', () => { renderEventPrices(); updateSummary(); });
+  ['evAdults', 'evComps'].forEach(id => $(id).addEventListener('input', updateSummary));
+  $('evBlock').addEventListener('click', e => {
+    const b = e.target.closest('[data-step]'); if (!b) return;
+    const inp = $(b.dataset.step), min = Number(inp.min || 0), max = inp.max ? Number(inp.max) : 99;
+    inp.value = Math.min(max, Math.max(min, (parseInt(inp.value, 10) || 0) + Number(b.dataset.d))); updateSummary();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-event]'); if (!b) return;
+    const ev = EVENTS.find(x => x.id === b.dataset.event); if (ev) openModal(ev.event_date, null, ev.id);
+  });
   $('packOptions').addEventListener('change', () => { renderPackSubOptions(); updateSummary(); });
   $('planOptions').addEventListener('change', updateSummary);
   $('extra_hours').addEventListener('change', updateSummary);
@@ -247,10 +317,31 @@ function initForm() {
   $('bookingForm').addEventListener('submit', async e => {
     e.preventDefault();
     const msg = $('formMsg'); const err = t => { msg.textContent = t; msg.className = 'form-msg err'; };
-    const t = totals();
     const phone = $('phone').value.replace(/\D/g, '');
     if (!$('full_name').value.trim()) return err('Escribe tu nombre.');
     if (phone.length < 9) return err('Escribe un teléfono válido (9 cifras).');
+    if (mode() === 'evento') {
+      const et = eventTotals(); if (!et.e) return err('Elige el evento.');
+      const left = seatsLeft(et.e);
+      if (left === 0) return err('Este evento ya no tiene plazas. Escríbenos por WhatsApp para la lista de espera.');
+      if (left != null && et.a > left) return err(left === 1 ? 'Solo queda 1 plaza.' : `Solo quedan ${left} plazas.`);
+      if (!$('privacy').checked) return err('Tienes que aceptar la política de privacidad.');
+      const payload = {
+        event_date: selectedDate, start_time: et.e.start_time || null, end_time: et.e.end_time || null,
+        event_id: et.e.id, event_adults: et.a, event_companions: et.c, event_type: 'Evento: ' + et.e.title,
+        full_name: $('full_name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim() || null,
+        guests_estimate: et.a * 2 + et.c, kids_count: et.a, birthday_child: $('evKids').value.trim() || null,
+        extra_hours: 0, wants_cleaning: false, message: $('message').value.trim() || null,
+      };
+      if ($('website').value) { okScreen(payload, et); return; }
+      const btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Enviando…';
+      const { error } = await db.from('emma_reservations').insert(payload);
+      btn.disabled = false; btn.textContent = 'Pedir mis plazas';
+      if (error) { console.error(error); return err('No se ha podido enviar. Prueba otra vez o escríbenos por WhatsApp al 653 54 83 10.'); }
+      SEATS[et.e.id] = (SEATS[et.e.id] || 0) + et.a;
+      okScreen(payload, et); return;
+    }
+    const t = totals();
     if (!t.plan) return err('Elige un turno.');
     if (mode() === 'pack' && !t.pack) return err('Elige un pack.');
     const g = Number($('guests').value || 0); if (g > Number(RULES.capacity)) return err(`El aforo máximo es de ${RULES.capacity} personas.`);

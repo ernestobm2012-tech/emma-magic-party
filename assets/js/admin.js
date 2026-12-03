@@ -49,7 +49,16 @@ function dayGroupFor(s) {
 }
 const planOf = r => S.plans.find(p => p.id === r.pricing_plan_id);
 const packOf = r => S.packs.find(p => p.id === r.pack_id);
+const evOf = r => r.event_id ? S.events.find(e => e.id === r.event_id) : null;
+const plz = r => `${r.event_adults || 0} adulto + peque${r.event_companions ? ` · ${r.event_companions} acomp.` : ''}`;
 function priceParts(r) {
+  const ev = evOf(r);
+  if (r.event_id) {
+    const a = Number(r.event_adults || 0), c = Number(r.event_companions || 0);
+    const pa = Number(ev?.price_adult || 0), pc = Number(ev?.price_companion || 0);
+    const calc = a * pa + c * pc;
+    return { ev, a, c, pa, pc, base: calc, eh: 0, cl: 0, disc: 0, calc, total: r.manual_price != null ? Number(r.manual_price) : calc };
+  }
   const plan = planOf(r), pack = packOf(r);
   const base = pack ? Number(pack.price || 0) : Number(plan?.price || 0);
   const eh = Number(r.extra_hours || 0) * Number(S.rules.extra_hour);
@@ -58,7 +67,7 @@ function priceParts(r) {
   const calc = Math.max(0, base + eh + cl - disc);
   return { plan, pack, base, eh, cl, disc, calc, total: r.manual_price != null ? Number(r.manual_price) : calc };
 }
-const resTitle = r => r.birthday_child ? `${r.event_type || 'Fiesta'} · ${r.birthday_child}` : `${r.event_type || 'Fiesta'} · ${r.full_name}`;
+const resTitle = r => r.event_id ? `🎟️ ${evOf(r)?.title || (r.event_type || 'Evento').replace(/^Evento: /, '')} · ${r.full_name}` : r.birthday_child ? `${r.event_type || 'Fiesta'} · ${r.birthday_child}` : `${r.event_type || 'Fiesta'} · ${r.full_name}`;
 const sigOf = r => S.sigs.find(s => s.reservation_id === r.id);
 const invOf = r => S.invoices.find(i => i.reservation_id === r.id);
 const chip = st => `<span class="chip ${ST[st]?.[0] || ''}">${ST[st]?.[1] || esc(st)}</span>`;
@@ -128,7 +137,7 @@ VIEWS.resumen = () => {
 function resItem(r) {
   const d = new Date(r.event_date + 'T00:00:00');
   const pk = packOf(r);
-  return `<div class="it" data-res="${r.id}"><div class="dt"><b>${d.getDate()}</b><small>${MONTHS[d.getMonth()].slice(0, 3)}</small></div><div class="who"><b>${esc(resTitle(r))}</b><p>${esc(planOf(r)?.label || '')} ${hhmm(r.start_time)}–${hhmm(r.end_time)}${pk ? ' · ' + esc(pk.name) : ''} · ${esc(r.full_name)}</p></div><span class="st">${chip(r.status)}</span></div>`;
+  return `<div class="it" data-res="${r.id}"><div class="dt"><b>${d.getDate()}</b><small>${MONTHS[d.getMonth()].slice(0, 3)}</small></div><div class="who"><b>${esc(resTitle(r))}</b><p>${r.event_id ? esc(plz(r)) : esc(planOf(r)?.label || '')} ${hhmm(r.start_time)}–${hhmm(r.end_time)}${pk ? ' · ' + esc(pk.name) : ''}${r.event_id ? '' : ' · ' + esc(r.full_name)}</p></div><span class="st">${chip(r.status)}</span></div>`;
 }
 document.addEventListener('click', e => { const it = e.target.closest('[data-res]'); if (it) openRes(it.dataset.res); });
 
@@ -156,16 +165,18 @@ function resCard(r) {
   const p = priceParts(r), sig = sigOf(r);
   return `<div class="rc ${r.status === 'confirmada' ? 'c' : ''}" data-res="${r.id}" style="${r.status === 'cancelada' ? 'opacity:.6;border-left-color:#B8A9C9' : ''}"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><h4>${esc(resTitle(r))}</h4>${chip(r.status)}</div>
     <div class="meta">${fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${hhmm(r.start_time)}–${hhmm(r.end_time)} · ${esc(r.full_name)}</div>
-    <div class="tags">${p.pack ? `<span>🎁 ${esc(p.pack.name)}${r.pack_option ? ' · ' + esc(r.pack_option) : ''}</span>` : `<span>🏠 ${esc(p.plan?.label || 'Sala')}</span>`}${r.extra_hours ? `<span>⏰ +${r.extra_hours} h</span>` : ''}${r.wants_cleaning ? '<span>🧹 Limpieza</span>' : ''}${r.guests_estimate ? `<span>👥 ${r.guests_estimate}</span>` : ''}${r.deposit_paid ? '<span>🔒 Fianza</span>' : ''}${sig ? '<span>✍️ Firmado</span>' : ''}</div>
+    <div class="tags">${r.event_id ? `<span>🎟️ ${r.event_adults || 0} adulto + peque</span>${r.event_companions ? `<span>➕ ${r.event_companions} acompañante${r.event_companions > 1 ? 's' : ''}</span>` : ''}` : p.pack ? `<span>🎁 ${esc(p.pack.name)}${r.pack_option ? ' · ' + esc(r.pack_option) : ''}</span>` : `<span>🏠 ${esc(p.plan?.label || 'Sala')}</span>`}${r.extra_hours ? `<span>⏰ +${r.extra_hours} h</span>` : ''}${r.wants_cleaning ? '<span>🧹 Limpieza</span>' : ''}${r.guests_estimate && !r.event_id ? `<span>👥 ${r.guests_estimate}</span>` : ''}${r.deposit_paid ? '<span>🔒 Fianza</span>' : ''}${sig ? '<span>✍️ Firmado</span>' : ''}</div>
     <div class="ft"><span style="font-weight:700;color:var(--ink-s);font-size:.82rem">${r.source === 'web' ? 'Desde la web' : 'Apuntada a mano'}</span><b>${eur(p.total)}</b></div></div>`;
 }
 
 function waConfirm(r) {
   const d = fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (r.event_id) { const p = priceParts(r); return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party 🎈 Te confirmo tus plazas para «${p.ev?.title || 'el evento'}» el ${d}${r.start_time ? ` a las ${hhmm(r.start_time)}` : ''}: ${r.event_adults} ${r.event_adults == 1 ? 'entrada' : 'entradas'} de adulto + peque${r.event_companions ? ` y ${r.event_companions} ${r.event_companions == 1 ? 'acompañante' : 'acompañantes'}` : ''}. Total: ${eur(p.total)}. ¿Te paso cómo pagarlo?`; }
   return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party 🎈 Tengo libre el ${d} de ${hhmm(r.start_time)} a ${hhmm(r.end_time)} para tu ${(r.event_type || 'fiesta').toLowerCase()}. Para dejarlo reservado, la fianza es de ${eur(S.rules.deposit)}. ¿Te lo confirmo?`;
 }
 function waReject(r) {
   const d = fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (r.event_id) return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party. Siento decirte que para «${evOf(r)?.title || 'el evento'}» del ${d} ya no me quedan plazas 😔 Si se libera alguna, te aviso la primera.`;
   return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party. Siento decirte que el ${d} ya lo tengo ocupado 😔 ¿Te viene bien otro día? Te miro encantada.`;
 }
 
@@ -176,29 +187,29 @@ function openRes(id) {
   openModal(`${chip(r.status)} ${r.source === 'web' ? '<span class="chip li">Desde la web</span>' : ''}
     <h2 style="margin-top:8px">${esc(resTitle(r))}</h2><p style="color:var(--ink-s);font-weight:700">${fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${hhmm(r.start_time)}–${hhmm(r.end_time)} · ${GROUPS[dayGroupFor(r.event_date)]}</p>
     <div class="kv"><div><small>Contacto</small><b>${esc(r.full_name)}</b></div><div><small>Teléfono</small><b>${esc(r.phone)}</b></div>
-      <div><small>Correo</small><b>${esc(r.email || '—')}</b></div><div><small>Celebración</small><b>${esc(r.event_type || '—')}</b></div>
-      <div><small>Invitados</small><b>${r.guests_estimate || '—'}${r.kids_count ? ` (${r.kids_count} niños)` : ''}</b></div><div><small>Pedida el</small><b>${new Date(r.created_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div></div>
+      <div><small>Correo</small><b>${esc(r.email || '—')}</b></div><div><small>${r.event_id ? 'Evento' : 'Celebración'}</small><b>${esc(r.event_id ? (p.ev?.title || r.event_type) : (r.event_type || '—'))}</b></div>
+      ${r.event_id ? `<div><small>Plazas</small><b>${esc(plz(r))}</b></div>` : `<div><small>Invitados</small><b>${r.guests_estimate || '—'}${r.kids_count ? ` (${r.kids_count} niños)` : ''}</b></div>`}${r.event_id && r.birthday_child ? `<div><small>Peques</small><b>${esc(r.birthday_child)}</b></div>` : ''}<div><small>Pedida el</small><b>${new Date(r.created_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div></div>
     ${r.message ? `<div class="sec-t">Mensaje</div><p style="background:var(--pink-xs);border-radius:12px;padding:10px 12px;font-weight:600">${esc(r.message)}</p>` : ''}
     <div class="sec-t">Precio</div>
-    <div>${p.pack ? `<div class="tot-line"><span>${esc(p.pack.name)}${r.pack_option ? ' · ' + esc(r.pack_option) : ''} (sala incluida)</span><span>${eur(p.base)}</span></div>` : `<div class="tot-line"><span>Sala · ${esc(p.plan?.label || '')}</span><span>${eur(p.base)}</span></div>`}
+    <div>${r.event_id ? `<div class="tot-line"><span>Adulto + peque × ${p.a} (${eur(p.pa)})</span><span>${eur(p.a * p.pa)}</span></div>${p.c ? `<div class="tot-line"><span>Acompañantes × ${p.c} (${eur(p.pc)})</span><span>${eur(p.c * p.pc)}</span></div>` : ''}` : p.pack ? `<div class="tot-line"><span>${esc(p.pack.name)}${r.pack_option ? ' · ' + esc(r.pack_option) : ''} (sala incluida)</span><span>${eur(p.base)}</span></div>` : `<div class="tot-line"><span>Sala · ${esc(p.plan?.label || '')}</span><span>${eur(p.base)}</span></div>`}
       ${p.eh ? `<div class="tot-line"><span>Horas extra (${r.extra_hours})</span><span>${eur(p.eh)}</span></div>` : ''}${p.cl ? `<div class="tot-line"><span>Limpieza</span><span>${eur(p.cl)}</span></div>` : ''}${p.disc ? `<div class="tot-line"><span>Cupón ${esc(r.coupon_code || '')}</span><span>−${eur(p.disc)}</span></div>` : ''}
       <div class="tot-line big"><span>Total${r.manual_price != null ? ' (precio a mano)' : ''}</span><span>${eur(p.total)}</span></div></div>
     <div class="grid2" style="margin-top:10px"><label class="fld">Precio a mano (opcional)<input class="inp" id="mPrice" type="number" step="0.01" value="${r.manual_price ?? ''}" placeholder="${p.calc}"></label>
-      <label class="fld">Método de la fianza<select class="inp" id="mDepM"><option value="">—</option>${['Bizum', 'Efectivo', 'Transferencia'].map(m => `<option ${r.deposit_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
-    <div class="toggle-row"><span>🔒 Fianza de ${eur(S.rules.deposit)} pagada</span><label class="switch"><input type="checkbox" id="mDep" ${r.deposit_paid ? 'checked' : ''}><span></span></label></div>
-    <div class="toggle-row"><span>↩️ Fianza devuelta</span><label class="switch"><input type="checkbox" id="mDepR" ${r.deposit_returned ? 'checked' : ''}><span></span></label></div>
+      <label class="fld">${r.event_id ? 'Cómo ha pagado' : 'Método de la fianza'}<select class="inp" id="mDepM"><option value="">—</option>${['Bizum', 'Efectivo', 'Transferencia'].map(m => `<option ${r.deposit_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
+    <div class="toggle-row"><span>${r.event_id ? '💶 Plazas pagadas' : `🔒 Fianza de ${eur(S.rules.deposit)} pagada`}</span><label class="switch"><input type="checkbox" id="mDep" ${r.deposit_paid ? 'checked' : ''}><span></span></label></div>
+    <div class="toggle-row" ${r.event_id ? 'hidden' : ''}><span>↩️ Fianza devuelta</span><label class="switch"><input type="checkbox" id="mDepR" ${r.deposit_returned ? 'checked' : ''}><span></span></label></div>
     <label class="fld" style="margin-top:8px">Notas internas<textarea class="inp" id="mNotes" rows="2">${esc(r.admin_notes || '')}</textarea></label>
     <div class="row-act" style="margin-top:10px"><button class="btn btn-lila btn-s" id="mSave">Guardar cambios</button></div>
     <div class="sec-t">Responder</div>
     <div class="row-act">
       ${r.status !== 'confirmada' ? `<button class="btn btn-pink btn-s" data-st="confirmada">✓ Confirmar</button>` : ''}${r.status !== 'pendiente' ? `<button class="btn btn-ghost btn-s" data-st="pendiente">Volver a pendiente</button>` : ''}${r.status !== 'cancelada' ? `<button class="btn btn-ghost btn-s" data-st="cancelada">Rechazar / anular</button>` : ''}
     </div>
-    <div class="row-act" style="margin-top:8px"><a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="${waLink(r.phone, waConfirm(r))}">💬 Está libre</a><a class="btn btn-ghost btn-s" target="_blank" rel="noopener" href="${waLink(r.phone, waReject(r))}">💬 Está ocupado</a><a class="btn btn-ghost btn-s" href="tel:${normPhone(r.phone)}">📞 Llamar</a></div>
-    <div class="sec-t">Contrato y factura</div>
-    <div class="row-act">${sig ? `<button class="btn btn-lila btn-s" data-act="viewsig" data-id="${r.id}">✍️ Ver contrato firmado</button>` : `<button class="btn btn-wa btn-s" data-act="sendcontract" data-id="${r.id}">💬 ${r.contract_token ? 'Reenviar' : 'Enviar'} contrato para firmar</button>`}
-      ${contractUrl && !sig ? `<button class="btn btn-ghost btn-s" data-copy="${esc(contractUrl)}">Copiar enlace</button>` : ''}
+    <div class="row-act" style="margin-top:8px"><a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="${waLink(r.phone, waConfirm(r))}">💬 ${r.event_id ? 'Confirmar plazas' : 'Está libre'}</a><a class="btn btn-ghost btn-s" target="_blank" rel="noopener" href="${waLink(r.phone, waReject(r))}">💬 ${r.event_id ? 'No quedan plazas' : 'Está ocupado'}</a><a class="btn btn-ghost btn-s" href="tel:${normPhone(r.phone)}">📞 Llamar</a></div>
+    <div class="sec-t">${r.event_id ? 'Factura' : 'Contrato y factura'}</div>
+    <div class="row-act">${r.event_id ? "" : sig ? `<button class="btn btn-lila btn-s" data-act="viewsig" data-id="${r.id}">✍️ Ver contrato firmado</button>` : `<button class="btn btn-wa btn-s" data-act="sendcontract" data-id="${r.id}">💬 ${r.contract_token ? 'Reenviar' : 'Enviar'} contrato para firmar</button>`}
+      ${contractUrl && !sig && !r.event_id ? `<button class="btn btn-ghost btn-s" data-copy="${esc(contractUrl)}">Copiar enlace</button>` : ''}
       ${inv ? `<button class="btn btn-ghost btn-s" data-act="printinv" data-id="${inv.id}">🧾 Factura ${esc(inv.invoice_number)}</button>` : `<button class="btn btn-ghost btn-s" data-act="newinv" data-id="${r.id}">🧾 Hacer factura</button>`}
-      <button class="btn btn-ghost btn-s" data-act="editres" data-id="${r.id}">✏️ Cambiar fecha o turno</button>
+      ${r.event_id ? "" : `<button class="btn btn-ghost btn-s" data-act="editres" data-id="${r.id}">✏️ Cambiar fecha o turno</button>`}
       <button class="btn btn-ghost btn-s" data-act="delres" data-id="${r.id}" style="color:#B42318">Borrar</button></div>
     ${sig ? `<p style="color:#11706E;font-weight:800;margin-top:8px">Firmado el ${new Date(sig.signed_at).toLocaleString('es-ES')}</p>` : r.contract_sent_at ? `<p style="color:var(--ink-s);font-weight:700;margin-top:8px">Contrato enviado el ${new Date(r.contract_sent_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, pendiente de firma.</p>` : ''}`);
   $('mSave').onclick = async () => {
@@ -208,7 +219,7 @@ function openRes(id) {
   };
   $('modal').querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
     const st = b.dataset.st;
-    if (st === 'confirmada') { const clash = S.res.find(x => x.id !== r.id && x.status === 'confirmada' && x.event_date === r.event_date && hhmm(x.start_time) < hhmm(r.end_time) && hhmm(r.start_time) < hhmm(x.end_time)); if (clash && !confirm(`Ojo: ese día ya tienes confirmada «${resTitle(clash)}» de ${hhmm(clash.start_time)} a ${hhmm(clash.end_time)}. ¿Confirmar igualmente?`)) return; }
+    if (st === 'confirmada' && !r.event_id) { const clash = S.res.find(x => x.id !== r.id && x.status === 'confirmada' && x.event_date === r.event_date && hhmm(x.start_time) < hhmm(r.end_time) && hhmm(r.start_time) < hhmm(x.end_time)); if (clash && !confirm(`Ojo: ese día ya tienes confirmada «${resTitle(clash)}» de ${hhmm(clash.start_time)} a ${hhmm(clash.end_time)}. ¿Confirmar igualmente?`)) return; }
     const { error } = await db.from('emma_reservations').update({ status: st }).eq('id', r.id);
     if (error) return fail(error); await refresh(st === 'confirmada' ? 'Reserva confirmada' : st === 'cancelada' ? 'Reserva anulada' : 'Reserva en pendiente'); openRes(r.id);
   });
@@ -277,8 +288,8 @@ VIEWS.calendario = () => {
   for (let i = 1; i <= days; i++) {
     const k = `${calM}-${String(i).padStart(2, '0')}`;
     let c = `<div class="c ${k === today() ? 'today' : ''}" style="${S.fest.has(k) ? 'background:#FFFBEF' : ''}"><span class="n">${i}</span>`;
-    S.events.filter(e => e.event_date === k).forEach(e => c += `<div class="ag e">👑 ${esc(e.title)}</div>`);
-    S.res.filter(r => r.event_date === k && r.status !== 'cancelada').forEach(r => c += `<div class="ag ${r.status === 'confirmada' ? (hhmm(r.start_time) < '15:00' ? 'm' : 't') : ''}" data-res="${r.id}" style="${r.status === 'pendiente' ? 'background:var(--gold-s);color:#8A6200;border-left:3px solid var(--gold)' : ''}">${hhmm(r.start_time)} ${esc(r.birthday_child || r.full_name)}</div>`);
+    S.events.filter(e => e.event_date === k).forEach(e => { const st = evStats(e); c += `<div class="ag e" data-evlist="${e.id}" style="cursor:pointer">🎉 ${st.n || e.capacity ? `${st.plazas}${e.capacity ? '/' + e.capacity : ''} · ` : ''}${esc(e.title)}</div>`; });
+    S.res.filter(r => r.event_date === k && r.status !== 'cancelada' && !r.event_id).forEach(r => c += `<div class="ag ${r.status === 'confirmada' ? (hhmm(r.start_time) < '15:00' ? 'm' : 't') : ''}" data-res="${r.id}" style="${r.status === 'pendiente' ? 'background:var(--gold-s);color:#8A6200;border-left:3px solid var(--gold)' : ''}">${hhmm(r.start_time)} ${esc(r.birthday_child || r.full_name)}</div>`);
     h += c + '</div>';
   }
   const tail = (7 - ((off + days) % 7)) % 7; h += '<div class="c"></div>'.repeat(tail);
@@ -358,11 +369,26 @@ AFTER.precios = () => {
 };
 
 // Eventos
+function evStats(e) {
+  const rs = S.res.filter(r => r.event_id === e.id && r.status !== 'cancelada');
+  const sum = (l, k) => l.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const conf = rs.filter(r => r.status === 'confirmada');
+  return { rs, n: rs.length, plazas: sum(rs, 'event_adults'), comps: sum(rs, 'event_companions'), pend: rs.filter(r => r.status === 'pendiente').length, money: conf.reduce((a, r) => a + priceParts(r).total, 0) };
+}
+function evList(id) {
+  const e = S.events.find(x => x.id === id); if (!e) return; const st = evStats(e);
+  const left = e.capacity ? Math.max(0, e.capacity - st.plazas) : null;
+  openModal(`<h2>🎉 ${esc(e.title)}</h2><p style="color:var(--ink-s);font-weight:700">${fmtD(e.event_date, { weekday: 'long', day: 'numeric', month: 'long' })}${e.start_time ? ' · ' + hhmm(e.start_time) + '–' + hhmm(e.end_time) : ''}</p>
+    <div class="kv"><div><small>Adulto + peque</small><b>${st.plazas}${e.capacity ? ' de ' + e.capacity : ''}</b></div><div><small>Acompañantes</small><b>${st.comps}</b></div><div><small>${left != null ? 'Quedan' : 'Por contestar'}</small><b>${left != null ? left + ' plazas' : st.pend}</b></div><div><small>Confirmado</small><b>${eur(st.money)}</b></div></div>
+    <div class="sec-t">Familias apuntadas</div>
+    <div class="res">${st.rs.length ? st.rs.map(resCard).join('') : '<p class="empty">Todavía no se ha apuntado nadie.</p>'}</div>`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-evlist]'); if (b) evList(b.dataset.evlist); });
 VIEWS.eventos = () => `<div class="top"><div><h1>Eventos</h1><p>Las fiestas temáticas que salen en la web</p></div><button class="btn btn-pink btn-s" id="evNew">+ Nuevo evento</button></div>
   <div class="res">${S.events.map(e => `<div class="rc ${e.event_date >= today() ? 'c' : ''}" style="${e.active ? '' : 'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px"><h4>${esc(e.title)}</h4>${e.active ? '<span class="chip conf">En la web</span>' : '<span class="chip canc">Oculto</span>'}</div>
     <div class="meta">${fmtD(e.event_date, { weekday: 'long', day: 'numeric', month: 'long' })}${e.start_time ? ' · ' + hhmm(e.start_time) + '–' + hhmm(e.end_time) : ''}</div>
-    <div class="tags">${e.price_adult != null ? `<span>👨‍👧 ${eur(e.price_adult)}</span>` : ''}${e.price_companion != null ? `<span>➕ ${eur(e.price_companion)}</span>` : ''}${e.image_path ? '<span>🖼️ Con foto</span>' : ''}</div>
-    <div class="ft"><span></span><div class="row-act"><button class="mini" data-ev="${e.id}">Editar</button><button class="mini rd" data-evdel="${e.id}">Borrar</button></div></div></div>`).join('') || '<p class="empty">No hay eventos.</p>'}</div>`;
+    <div class="tags">${e.price_adult != null ? `<span>👨‍👧 ${eur(e.price_adult)}</span>` : ''}${e.price_companion != null ? `<span>➕ ${eur(e.price_companion)}</span>` : ''}${e.image_path ? '<span>🖼️ Con foto</span>' : ''}${(st => `<span>🎟️ ${st.plazas}${e.capacity ? '/' + e.capacity : ''} plazas${st.comps ? ' + ' + st.comps + ' acomp.' : ''}</span>${st.pend ? `<span style="background:var(--gold-s);color:#8A6200">${st.pend} por contestar</span>` : ''}`)(evStats(e))}</div>
+    <div class="ft"><span></span><div class="row-act"><button class="mini" data-evlist="${e.id}">Apuntados</button><button class="mini" data-ev="${e.id}">Editar</button><button class="mini rd" data-evdel="${e.id}">Borrar</button></div></div></div>`).join('') || '<p class="empty">No hay eventos.</p>'}</div>`;
 AFTER.eventos = () => {
   $('evNew').onclick = () => evForm();
   document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => evForm(S.events.find(e => e.id === b.dataset.ev)));
@@ -373,12 +399,13 @@ function evForm(e) {
     <label class="fld" style="margin-top:10px">Título<input class="inp" id="eT" value="${esc(e?.title || '')}" placeholder="¡Nos visita Papá Noel!"></label>
     <div class="grid3" style="margin-top:8px"><label class="fld">Fecha<input class="inp" type="date" id="eD" value="${e?.event_date || ''}"></label><label class="fld">Empieza<input class="inp" type="time" id="eS" value="${hhmm(e?.start_time)}"></label><label class="fld">Termina<input class="inp" type="time" id="eE" value="${hhmm(e?.end_time)}"></label></div>
     <div class="grid2" style="margin-top:8px"><label class="fld">Precio adulto + peque (€)<input class="inp" type="number" id="eA" value="${e?.price_adult ?? ''}"></label><label class="fld">Precio acompañante (€)<input class="inp" type="number" id="eC" value="${e?.price_companion ?? ''}"></label></div>
+    <label class="fld" style="margin-top:8px">Plazas (entradas de adulto + peque) · vacío = sin límite<input class="inp" type="number" min="1" id="eCap" value="${e?.capacity ?? ''}" placeholder="Sin límite"></label>
     <label class="fld" style="margin-top:8px">Qué incluye<textarea class="inp" id="eI" rows="3">${esc(e?.includes || '')}</textarea></label>
     <label class="fld" style="margin-top:8px">Cartel o foto (opcional)<input class="inp" type="file" id="eF" accept="image/*"></label>
     <div class="toggle-row">Mostrar en la web<label class="switch"><input type="checkbox" id="eOn" ${e?.active !== false ? 'checked' : ''}><span></span></label></div>
     <button class="btn btn-pink" id="eSave" style="width:100%;justify-content:center;margin-top:10px">Guardar</button>`);
   $('eSave').onclick = async () => {
-    const row = { title: $('eT').value.trim(), event_date: $('eD').value, start_time: $('eS').value || null, end_time: $('eE').value || null, price_adult: $('eA').value === '' ? null : Number($('eA').value), price_companion: $('eC').value === '' ? null : Number($('eC').value), includes: $('eI').value.trim() || null, active: $('eOn').checked };
+    const row = { title: $('eT').value.trim(), event_date: $('eD').value, start_time: $('eS').value || null, end_time: $('eE').value || null, price_adult: $('eA').value === '' ? null : Number($('eA').value), price_companion: $('eC').value === '' ? null : Number($('eC').value), includes: $('eI').value.trim() || null, active: $('eOn').checked, capacity: $('eCap').value === '' ? null : Number($('eCap').value) };
     if (!row.title || !row.event_date) return alert('Pon el título y la fecha.');
     const f = $('eF').files[0]; if (f) { const path = await upload(f, 'eventos'); if (!path) return; row.image_path = path; }
     const { error } = e ? await db.from('emma_events').update(row).eq('id', e.id) : await db.from('emma_events').insert(row);
@@ -483,7 +510,7 @@ function nextInvoiceNumber() {
 }
 function invForm(resId) {
   const r = S.res.find(x => x.id === resId); const s = r ? sigOf(r) : null; const p = r ? priceParts(r) : null;
-  const concept = r ? `ALQUILER SALA DE EVENTOS. ${p.pack ? p.pack.name + (r.pack_option ? ' (' + r.pack_option + ')' : '') + '. ' : ''}${fmtD(r.event_date, { day: 'numeric', month: 'long', year: 'numeric' })}, ${hhmm(r.start_time)}–${hhmm(r.end_time)}.` : 'ALQUILER SALA DE EVENTOS.';
+  const concept = r && r.event_id ? `ENTRADAS «${(p.ev?.title || '').toUpperCase()}». ${p.a} adulto + peque${p.c ? ', ' + p.c + ' acompañante(s)' : ''}. ${fmtD(r.event_date, { day: 'numeric', month: 'long', year: 'numeric' })}.` : r ? `ALQUILER SALA DE EVENTOS. ${p.pack ? p.pack.name + (r.pack_option ? ' (' + r.pack_option + ')' : '') + '. ' : ''}${fmtD(r.event_date, { day: 'numeric', month: 'long', year: 'numeric' })}, ${hhmm(r.start_time)}–${hhmm(r.end_time)}.` : 'ALQUILER SALA DE EVENTOS.';
   openModal(`<h2>Nueva factura</h2>
     <div class="grid2" style="margin-top:10px"><label class="fld">Número<input class="inp" id="iN" value="${nextInvoiceNumber()}"></label><label class="fld">Fecha<input class="inp" type="date" id="iD" value="${today()}"></label></div>
     <div class="grid2" style="margin-top:8px"><label class="fld">Cliente<input class="inp" id="iC" value="${esc(s?.client_full_name || r?.full_name || '')}"></label><label class="fld">DNI / NIF<input class="inp" id="iDni" value="${esc(s?.client_dni || '')}"></label></div>
