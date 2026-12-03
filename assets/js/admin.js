@@ -209,7 +209,7 @@ function openRes(id) {
     <div class="row-act">${r.event_id ? "" : sig ? `<button class="btn btn-lila btn-s" data-act="viewsig" data-id="${r.id}">✍️ Ver contrato firmado</button>` : `<button class="btn btn-wa btn-s" data-act="sendcontract" data-id="${r.id}">💬 ${r.contract_token ? 'Reenviar' : 'Enviar'} contrato para firmar</button>`}
       ${contractUrl && !sig && !r.event_id ? `<button class="btn btn-ghost btn-s" data-copy="${esc(contractUrl)}">Copiar enlace</button>` : ''}
       ${inv ? `<button class="btn btn-ghost btn-s" data-act="printinv" data-id="${inv.id}">🧾 Factura ${esc(inv.invoice_number)}</button>` : `<button class="btn btn-ghost btn-s" data-act="newinv" data-id="${r.id}">🧾 Hacer factura</button>`}
-      ${r.event_id ? "" : `<button class="btn btn-ghost btn-s" data-act="editres" data-id="${r.id}">✏️ Cambiar fecha o turno</button>`}
+      ${r.event_id ? `<button class="btn btn-ghost btn-s" data-act="editplaza" data-id="${r.id}">✏️ Cambiar plazas</button>` : `<button class="btn btn-ghost btn-s" data-act="editres" data-id="${r.id}">✏️ Cambiar fecha o turno</button>`}
       <button class="btn btn-ghost btn-s" data-act="delres" data-id="${r.id}" style="color:#B42318">Borrar</button></div>
     ${sig ? `<p style="color:#11706E;font-weight:800;margin-top:8px">Firmado el ${new Date(sig.signed_at).toLocaleString('es-ES')}</p>` : r.contract_sent_at ? `<p style="color:var(--ink-s);font-weight:700;margin-top:8px">Contrato enviado el ${new Date(r.contract_sent_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, pendiente de firma.</p>` : ''}`);
   $('mSave').onclick = async () => {
@@ -229,6 +229,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'newres') return resForm();
+  if (a === 'newplaza') return evPlazaForm(id);
+  if (a === 'editplaza') return evPlazaForm(null, S.res.find(r => r.id === id));
   if (a === 'editres') return resForm(S.res.find(r => r.id === id));
   if (a === 'delres') { if (!confirm('¿Borrar esta reserva? No se puede deshacer.')) return; const { error } = await db.from('emma_reservations').delete().eq('id', id); if (error) return fail(error); closeModal(); return refresh('Reserva borrada'); }
   if (a === 'sendcontract') return sendContract(id);
@@ -252,6 +254,7 @@ async function sendContract(id) {
 function resForm(r) {
   const editing = !!r; const d0 = r?.event_date || today();
   openModal(`<h2>${editing ? 'Cambiar reserva' : 'Nueva reserva manual'}</h2><p style="color:var(--ink-s);font-weight:700">${editing ? 'Cambia la fecha, el turno o el pack.' : 'Para las que te piden por teléfono o en persona.'}</p>
+    ${editing || !S.events.some(e => e.event_date >= today()) ? '' : `<button type="button" class="btn btn-lila btn-s" data-act="newplaza" style="margin-top:8px">🎟️ Es para un evento: apuntar plazas</button>`}
     <div class="grid2" style="margin-top:10px"><label class="fld">Fecha<input class="inp" type="date" id="fDate" value="${d0}"></label><label class="fld">Turno<select class="inp" id="fPlan"></select></label></div>
     <div class="grid2" style="margin-top:8px"><label class="fld">Pack (opcional)<select class="inp" id="fPack"><option value="">Solo la sala</option>${S.packs.map(p => `<option value="${p.id}" ${r?.pack_id === p.id ? 'selected' : ''}>${esc(p.name)} · ${eur(p.price)}</option>`).join('')}</select></label><label class="fld">Opción del pack<input class="inp" id="fPackOpt" value="${esc(r?.pack_option || '')}" placeholder="Opción 1"></label></div>
     <div class="grid2" style="margin-top:8px"><label class="fld">Hora de inicio<input class="inp" type="time" id="fSt" value="${hhmm(r?.start_time)}"></label><label class="fld">Hora de fin<input class="inp" type="time" id="fEn" value="${hhmm(r?.end_time)}"></label></div>
@@ -277,6 +280,47 @@ function resForm(r) {
       q = db.from('emma_reservations').insert(row);
     }
     const { error } = await q; if (error) return fail(error); closeModal(); await refresh(editing ? 'Reserva cambiada' : 'Reserva apuntada');
+  };
+}
+
+// Plazas de un evento apuntadas a mano (o cambiar las de una reserva de evento)
+function evPlazaForm(eventId, r) {
+  const editing = !!r;
+  const evs = S.events.filter(e => e.event_date >= today() || e.id === (r?.event_id || eventId));
+  if (!evs.length) return alert('No hay eventos próximos. Créalo primero en Eventos.');
+  const e0 = r?.event_id || eventId || evs[0].id;
+  openModal(`<h2>${editing ? 'Cambiar plazas' : '🎟️ Apuntar familia a un evento'}</h2><p style="color:var(--ink-s);font-weight:700">${editing ? esc(r.full_name) : 'Para las que te piden por teléfono, WhatsApp o en persona.'}</p>
+    <label class="fld" style="margin-top:10px">Evento<select class="inp" id="pEv">${evs.map(e => `<option value="${e.id}" ${e.id === e0 ? 'selected' : ''}>${esc(e.title)} · ${fmtD(e.event_date, { day: 'numeric', month: 'short' })}</option>`).join('')}</select></label>
+    <div class="grid2" style="margin-top:8px"><label class="fld"><span id="pAL">Adulto + peque</span><input class="inp" id="pA" type="number" min="1" value="${r?.event_adults || 1}" inputmode="numeric"></label><label class="fld"><span id="pCL">Acompañantes</span><input class="inp" id="pC" type="number" min="0" value="${r?.event_companions || 0}" inputmode="numeric"></label></div>
+    <p id="pLeft" style="color:var(--ink-s);font-weight:700;margin-top:6px"></p>
+    ${editing ? '' : `<div class="grid2" style="margin-top:8px"><label class="fld">Nombre y apellidos<input class="inp" id="pName"></label><label class="fld">Teléfono<input class="inp" id="pPhone" type="tel" inputmode="tel"></label></div>`}
+    <label class="fld" style="margin-top:8px">Nombre y edad de los peques (opcional)<input class="inp" id="pKids" value="${esc(r?.birthday_child || '')}" placeholder="Lucía, 4 años · Hugo, 6 años"></label>
+    ${editing ? '' : `<div class="grid2" style="margin-top:8px"><label class="fld">Estado<select class="inp" id="pSt"><option value="confirmada">Confirmada</option><option value="pendiente">Pendiente</option></select></label><label class="fld">¿Ya ha pagado?<select class="inp" id="pPaid"><option value="0">Todavía no</option><option value="1">Sí</option></select></label></div>`}
+    <div class="tot-line big" style="margin-top:12px"><span>Total</span><span id="pTot"></span></div>
+    <p class="msg err" id="pMsg"></p><button class="btn btn-pink" id="pSave" style="width:100%;justify-content:center;margin-top:8px">${editing ? 'Guardar cambios' : 'Apuntar'}</button>`);
+  const cur = () => S.events.find(e => e.id === $('pEv').value);
+  const left = e => { if (!e.capacity) return null; const used = evStats(e).plazas - (editing && r.event_id === e.id ? Number(r.event_adults || 0) : 0); return e.capacity - used; };
+  const upd = () => {
+    const e = cur(), a = Math.max(1, parseInt($('pA').value, 10) || 0), c = Math.max(0, parseInt($('pC').value, 10) || 0);
+    $('pAL').textContent = `Adulto + peque (${eur(e.price_adult || 0)})`; $('pCL').textContent = `Acompañantes (${eur(e.price_companion || 0)})`;
+    const l = left(e); $('pLeft').textContent = l == null ? 'Este evento no tiene límite de plazas.' : l <= 0 ? 'No quedan plazas libres en este evento.' : `Quedan ${l} ${l === 1 ? 'plaza' : 'plazas'} de adulto + peque.`;
+    $('pTot').textContent = eur(a * Number(e.price_adult || 0) + c * Number(e.price_companion || 0));
+  };
+  ['pEv', 'pA', 'pC'].forEach(id => $(id).addEventListener('input', upd)); upd();
+  $('pSave').onclick = async () => {
+    const e = cur(), a = parseInt($('pA').value, 10) || 0, c = Math.max(0, parseInt($('pC').value, 10) || 0);
+    if (a < 1) return $('pMsg').textContent = 'Pon al menos 1 adulto + peque.';
+    const l = left(e); if (l != null && a > l && !confirm(`Con esto te pasas de las plazas del evento (quedan ${Math.max(0, l)}). ¿Apuntarla igualmente?`)) return;
+    const row = { event_id: e.id, event_date: e.event_date, start_time: e.start_time, end_time: e.end_time, event_adults: a, event_companions: c, event_type: 'Evento: ' + e.title, birthday_child: $('pKids').value.trim() || null, guests_estimate: a * 2 + c, kids_count: a, pricing_plan_id: null, pack_id: null, extra_hours: 0, wants_cleaning: false };
+    let q;
+    if (editing) q = db.from('emma_reservations').update(row).eq('id', r.id);
+    else {
+      Object.assign(row, { full_name: $('pName').value.trim(), phone: $('pPhone').value.trim(), status: $('pSt').value, deposit_paid: $('pPaid').value === '1', source: 'panel' });
+      if (!row.full_name || digits(row.phone).length < 9) return $('pMsg').textContent = 'Escribe el nombre y un teléfono de 9 cifras.';
+      q = db.from('emma_reservations').insert(row);
+    }
+    const { error } = await q; if (error) return fail(error); closeModal(); await refresh(editing ? 'Plazas cambiadas' : 'Familia apuntada al evento');
+    if (editing) openRes(r.id);
   };
 }
 
@@ -380,6 +424,7 @@ function evList(id) {
   const left = e.capacity ? Math.max(0, e.capacity - st.plazas) : null;
   openModal(`<h2>🎉 ${esc(e.title)}</h2><p style="color:var(--ink-s);font-weight:700">${fmtD(e.event_date, { weekday: 'long', day: 'numeric', month: 'long' })}${e.start_time ? ' · ' + hhmm(e.start_time) + '–' + hhmm(e.end_time) : ''}</p>
     <div class="kv"><div><small>Adulto + peque</small><b>${st.plazas}${e.capacity ? ' de ' + e.capacity : ''}</b></div><div><small>Acompañantes</small><b>${st.comps}</b></div><div><small>${left != null ? 'Quedan' : 'Por contestar'}</small><b>${left != null ? left + ' plazas' : st.pend}</b></div><div><small>Confirmado</small><b>${eur(st.money)}</b></div></div>
+    <div class="row-act" style="margin-top:12px"><button class="btn btn-pink btn-s" data-act="newplaza" data-id="${e.id}">+ Apuntar familia</button></div>
     <div class="sec-t">Familias apuntadas</div>
     <div class="res">${st.rs.length ? st.rs.map(resCard).join('') : '<p class="empty">Todavía no se ha apuntado nadie.</p>'}</div>`);
 }
@@ -388,7 +433,7 @@ VIEWS.eventos = () => `<div class="top"><div><h1>Eventos</h1><p>Las fiestas tem�
   <div class="res">${S.events.map(e => `<div class="rc ${e.event_date >= today() ? 'c' : ''}" style="${e.active ? '' : 'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px"><h4>${esc(e.title)}</h4>${e.active ? '<span class="chip conf">En la web</span>' : '<span class="chip canc">Oculto</span>'}</div>
     <div class="meta">${fmtD(e.event_date, { weekday: 'long', day: 'numeric', month: 'long' })}${e.start_time ? ' · ' + hhmm(e.start_time) + '–' + hhmm(e.end_time) : ''}</div>
     <div class="tags">${e.price_adult != null ? `<span>👨‍👧 ${eur(e.price_adult)}</span>` : ''}${e.price_companion != null ? `<span>➕ ${eur(e.price_companion)}</span>` : ''}${e.image_path ? '<span>🖼️ Con foto</span>' : ''}${(st => `<span>🎟️ ${st.plazas}${e.capacity ? '/' + e.capacity : ''} plazas${st.comps ? ' + ' + st.comps + ' acomp.' : ''}</span>${st.pend ? `<span style="background:var(--gold-s);color:#8A6200">${st.pend} por contestar</span>` : ''}`)(evStats(e))}</div>
-    <div class="ft"><span></span><div class="row-act"><button class="mini" data-evlist="${e.id}">Apuntados</button><button class="mini" data-ev="${e.id}">Editar</button><button class="mini rd" data-evdel="${e.id}">Borrar</button></div></div></div>`).join('') || '<p class="empty">No hay eventos.</p>'}</div>`;
+    <div class="ft"><span></span><div class="row-act">${e.event_date >= today() ? `<button class="mini" data-act="newplaza" data-id="${e.id}">+ Apuntar</button>` : ''}<button class="mini" data-evlist="${e.id}">Apuntados</button><button class="mini" data-ev="${e.id}">Editar</button><button class="mini rd" data-evdel="${e.id}">Borrar</button></div></div></div>`).join('') || '<p class="empty">No hay eventos.</p>'}</div>`;
 AFTER.eventos = () => {
   $('evNew').onclick = () => evForm();
   document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => evForm(S.events.find(e => e.id === b.dataset.ev)));
