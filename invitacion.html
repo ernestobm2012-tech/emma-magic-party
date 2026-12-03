@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crea tu invitación · Emma Magic Party</title>
+<meta name="description" content="Si has reservado tu fiesta en Emma Magic Party, crea gratis la invitación para tus invitados.">
+<meta name="theme-color" content="#E2468A">
+<link rel="icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="assets/css/base.css?v=1">
+<style>
+body{background:#FFF6FA;color:#2B2350;font-family:Nunito,system-ui,sans-serif;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 60px}
+.head{text-align:center}.head img{width:90px;height:90px;border-radius:50%}
+h1{font-family:Fredoka,sans-serif;color:#6B3A9C;font-size:1.8rem;margin:8px 0 4px}h2{font-family:Fredoka,sans-serif;color:#6B3A9C;margin:0 0 10px;font-size:1.25rem}
+.sub{color:#6E6488;font-weight:700}
+.card{background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(107,58,156,.1);padding:20px;margin:16px 0}
+label{display:block;font-weight:800;font-size:.85rem;color:#6E6488;margin-top:10px}
+input,textarea{width:100%;box-sizing:border-box;border:2px solid #EDE3F5;border-radius:12px;padding:11px 12px;font:inherit;font-size:1rem;margin-top:4px;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:#E2468A}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:12px 20px;font:800 1rem Nunito,sans-serif;cursor:pointer;text-decoration:none}
+.pink{background:#E2468A;color:#fff}.ghost{background:#F4EEFA;color:#6B3A9C}.wa{background:#25D366;color:#fff}
+.find{display:flex;gap:10px;margin-top:8px}.find input{margin:0}
+.msg{font-weight:800;margin-top:10px;color:#B42318}
+.pick{display:grid;gap:10px;margin-top:12px}.pick button{text-align:left;background:#FBF8FD;border:2px solid #EDE3F5;border-radius:14px;padding:12px 14px;font:700 1rem Nunito;cursor:pointer;color:#2B2350}
+.pick button:hover{border-color:#E2468A}
+.builder{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.designs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.designs button{border:3px solid transparent;border-radius:14px;color:#fff;font:800 .78rem Nunito;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.designs button{text-shadow:0 1px 3px rgba(43,35,80,.55)}.designs button span{font-size:1.5rem}.designs button.on{border-color:#2B2350;box-shadow:0 0 0 2px #fff inset}
+.prev{position:sticky;top:12px}.prev canvas{width:100%;height:auto;border-radius:18px;box-shadow:0 10px 30px rgba(43,35,80,.2);display:block}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.foot{text-align:center;color:#6E6488;font-size:.82rem;font-weight:700;margin-top:20px}
+[hidden]{display:none!important}
+@media(max-width:820px){.builder{grid-template-columns:1fr}.prev{position:static;order:-1}.designs{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><a href="./"><img src="assets/img/logo-300.png" alt="Emma Magic Party"></a><h1>Crea tu invitación</h1><p class="sub">Gratis para las familias con la fiesta reservada en Emma Magic Party</p></div>
+  <section class="card" id="stepFind"><h2>Busca tu reserva</h2><p class="sub" style="margin:0">Escribe el teléfono con el que reservaste.</p>
+    <form class="find" id="findForm"><input type="tel" id="phone" placeholder="600 000 000" autocomplete="tel" required><button class="btn pink">Buscar</button></form>
+    <p class="msg" id="findMsg"></p><div class="pick" id="pick"></div></section>
+  <section id="stepBuild" hidden><div class="builder"><div class="card">
+    <h2>Elige el diseño</h2><div class="designs" id="designs"></div>
+    <label>Título<input id="iTitle" maxlength="40"></label>
+    <label>¿Quién lo celebra?<input id="iWho" maxlength="30" placeholder="Lucas"></label>
+    <label>Frase debajo del nombre<input id="iLine" maxlength="40" placeholder="¡Cumple 6 años!"></label>
+    <label>Mensaje<textarea id="iMsg" rows="2" maxlength="120">¡Te esperamos para celebrarlo juntos!</textarea></label>
+    <label>Confirmar asistencia a (opcional)<input id="iRsvp" maxlength="40" placeholder="Mamá de Lucas · 600 000 000"></label>
+    <p class="sub" style="font-size:.85rem;margin-top:10px">La fecha, la hora y la dirección de la sala se ponen solas.</p>
+    <button class="btn ghost" id="back" style="margin-top:8px">← Otra reserva</button></div>
+    <div class="prev"><canvas id="cv" width="1080" height="1350" aria-label="Vista previa de la invitación"></canvas>
+      <div class="acts"><button class="btn pink" id="dl">⬇️ Descargar imagen</button><button class="btn wa" id="share">Compartir por WhatsApp</button></div></div></div></section>
+  <p class="foot">Emma Magic Party · Avenida de Pablo Iglesias, 10 · 28914 Leganés · <a href="privacidad.html" style="color:inherit">Privacidad</a></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/track.js" defer></script>
+<script>
+const db = window.supabase.createClient('https://rhjbpkaesobsbnkvioyh.supabase.co', 'sb_publishable_MlzXIojQfbcUDiHUGJ_4wg_lcWCmJ27');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ADDRESS = 'Emma Magic Party · Avda. de Pablo Iglesias, 10 · Leganés';
+// id, icono, nombre, colores del degradado, color del texto principal, adornos
+const DESIGNS = [
+  ['princesas', '👑', 'Princesas', ['#F7A8CC', '#B57BE0'], '#5A1F7A', ['👑', '✨', '💖', '🌸']],
+  ['superheroes', '🦸', 'Superhéroes', ['#5DA9F0', '#E04848'], '#122A63', ['⚡', '💥', '⭐', '🛡️']],
+  ['babyshower', '🍼', 'Baby shower', ['#BFE3F5', '#F8C9D8'], '#4B3A6E', ['🍼', '🧸', '☁️', '⭐']],
+  ['navidad', '🎅', 'Navidad', ['#E25A5A', '#2F855A'], '#FFFFFF', ['🎄', '❄️', '🎁', '⭐']],
+  ['globos', '🎈', 'Globos', ['#FFD36E', '#F27BB0'], '#5A1F7A', ['🎈', '🎉', '🎊', '⭐']],
+  ['bautizo', '🕊️', 'Bautizo y comunión', ['#E9DDFB', '#BDEDE9'], '#4B3A6E', ['🕊️', '✨', '🤍', '🌿']],
+  ['genderreveal', '💕', 'Gender reveal', ['#9FD2F5', '#F7A6C8'], '#4B3A6E', ['💙', '💗', '❓', '✨']],
+  ['elegante', '✨', 'Elegante', ['#6B3A9C', '#2B2350'], '#FFFFFF', ['✨', '🥂', '⭐', '🌙']],
+];
+let R = null, design = DESIGNS[0];
+const logo = new Image(); logo.src = 'assets/img/logo-300.png'; logo.onload = () => R && draw();
+
+$('findForm').onsubmit = async e => {
+  e.preventDefault(); $('findMsg').textContent = ''; $('pick').innerHTML = '';
+  const phone = $('phone').value.replace(/\D/g, '');
+  if (phone.length < 9) return $('findMsg').textContent = 'Escribe el teléfono completo (9 cifras).';
+  const { data, error } = await db.rpc('emma_get_reservations_by_phone', { p_phone: phone });
+  if (error) return $('findMsg').textContent = 'No hemos podido buscar ahora mismo. Inténtalo en un rato.';
+  const list = (data || []).filter(r => r.event_date >= new Date(Date.now() - 864e5).toISOString().slice(0, 10));
+  if (!list.length) return $('findMsg').textContent = 'No encontramos una fiesta confirmada con ese teléfono. Si acabas de reservar, espera a que Emma te la confirme.';
+  if (list.length === 1) return open(list[0]);
+  $('pick').innerHTML = list.map((r, i) => `<button data-i="${i}">🎉 ${esc(r.event_type || 'Fiesta')}${r.birthday_child ? ' · ' + esc(r.birthday_child) : ''}<br><small>${fdate(r.event_date)} · ${hh(r.start_time)}</small></button>`).join('');
+  $('pick').onclick = ev => { const b = ev.target.closest('[data-i]'); if (b) open(list[b.dataset.i]); };
+};
+const hh = t => (t || '').slice(0, 5);
+const fdate = s => { const t = new Date(s + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+function open(r) {
+  R = r;
+  const type = (r.event_type || '').toLowerCase();
+  design = DESIGNS.find(d => (type.includes('baby') && d[0] === 'babyshower') || ((type.includes('bautizo') || type.includes('comuni')) && d[0] === 'bautizo') || (type.includes('gender') && d[0] === 'genderreveal')) || (new Date(r.event_date).getMonth() === 11 ? DESIGNS[3] : DESIGNS[4]);
+  const who = (r.birthday_child || '').split(',')[0].trim();
+  const age = ((r.birthday_child || '').match(/(\d+)/) || [])[1];
+  $('iTitle').value = type.includes('cumple') ? '¡Estás invitado a mi cumple!' : type.includes('baby') ? 'Baby shower' : (r.event_type || '¡Vente a la fiesta!');
+  $('iWho').value = who; $('iLine').value = age && type.includes('cumple') ? `¡Cumple ${age} años!` : '';
+  $('designs').innerHTML = DESIGNS.map(d => `<button data-d="${d[0]}" style="background:linear-gradient(160deg,${d[3][0]},${d[3][1]})"><span>${d[1]}</span>${d[2]}</button>`).join('');
+  $('stepFind').hidden = true; $('stepBuild').hidden = false; mark(); draw(); window.scrollTo(0, 0);
+}
+$('designs').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; design = DESIGNS.find(d => d[0] === b.dataset.d); mark(); draw(); };
+const mark = () => document.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('on', b.dataset.d === design[0]));
+document.querySelectorAll('#stepBuild input,#stepBuild textarea').forEach(i => i.addEventListener('input', draw));
+$('back').onclick = () => { $('stepBuild').hidden = true; $('stepFind').hidden = false; };
+
+function wrap(x, text, cx, y, maxW, lh) {
+  const words = text.split(' '); let line = '', lines = [];
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  if (line) lines.push(line); lines.forEach((l, i) => x.fillText(l, cx, y + i * lh)); return y + lines.length * lh;
+}
+function fit(x, text, font, size, maxW) { let s = size; do { x.font = `${font.replace('$', s)}`; s -= 4; } while (x.measureText(text).width > maxW && s > 30); }
+function draw() {
+  if (!R) return; const c = $('cv'), x = c.getContext('2d'), W = 1080, H = 1350, [id, , , g, ink, deco] = design;
+  const gr = x.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, g[0]); gr.addColorStop(1, g[1]); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  // confeti suave
+  let seed = id.length * 97; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 70; i++) { x.globalAlpha = .18 + rnd() * .2; x.fillStyle = '#fff'; x.beginPath(); x.arc(rnd() * W, rnd() * H, 4 + rnd() * 12, 0, 7); x.fill(); }
+  x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = '100px serif'; [[110, 150], [W - 110, 160], [W / 2 - 200, H - 55], [W / 2 + 200, H - 55]].forEach(([a, b], i) => x.fillText(deco[i], a, b));
+  // tarjeta
+  x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.roundRect(90, 230, W - 180, 820, 50); x.fill();
+  const dark = ink === '#FFFFFF' ? '#3A2A63' : ink;
+  x.fillStyle = '#C2357A'; fit(x, $('iTitle').value, '700 $px Fredoka, Nunito, sans-serif', 64, W - 260); x.fillText($('iTitle').value, W / 2, 340);
+  x.fillStyle = dark; fit(x, $('iWho').value || ' ', '700 $px Fredoka, Nunito, sans-serif', 150, W - 260); x.fillText($('iWho').value, W / 2, 500);
+  x.fillStyle = '#6B3A9C'; x.font = '600 56px "Dancing Script", Fredoka, cursive'; x.fillText($('iLine').value, W / 2, 580);
+  x.fillStyle = dark; x.font = '700 50px Nunito, sans-serif'; x.fillText(fdate(R.event_date), W / 2, 690);
+  x.font = '700 46px Nunito, sans-serif'; x.fillText(`de ${hh(R.start_time)} a ${hh(R.end_time)}`, W / 2, 755);
+  x.font = '600 38px Nunito, sans-serif'; x.fillStyle = '#4B3A6E'; let y = wrap(x, $('iMsg').value, W / 2, 840, W - 280, 48);
+  if ($('iRsvp').value) { x.font = '800 32px Nunito, sans-serif'; x.fillStyle = '#C2357A'; x.fillText('Confirma: ' + $('iRsvp').value, W / 2, Math.min(y + 30, 1020)); }
+  // pie
+  x.fillStyle = ink; fit(x, '📍 ' + ADDRESS, '800 $px Nunito, sans-serif', 38, W - 120); x.fillText('📍 ' + ADDRESS, W / 2, H - 190);
+  if (logo.complete && logo.naturalWidth) { x.save(); x.beginPath(); x.arc(W / 2, H - 95, 62, 0, 7); x.clip(); x.drawImage(logo, W / 2 - 62, H - 157, 124, 124); x.restore(); }
+}
+async function blob() { return new Promise(r => $('cv').toBlob(r, 'image/png')); }
+function logUse() { if (R && !logUse.done) { logUse.done = true; db.rpc('emma_log_invitation_creation', { p_reservation_id: R.id, p_design_id: design[0] }).then(() => {}); } }
+$('dl').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = 'invitacion-emma-magic-party.png'; a.click(); logUse(); };
+$('share').onclick = async () => {
+  const f = new File([await blob()], 'invitacion.png', { type: 'image/png' }); logUse();
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (_) {} }
+  else { $('dl').click(); alert('Hemos descargado la imagen. Ábrela en WhatsApp y envíala a tus invitados.'); }
+};
+document.fonts && document.fonts.ready.then(() => R && draw());
+</script>
+</body>
+</html>
