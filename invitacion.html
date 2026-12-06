@@ -33,6 +33,7 @@ input:focus,textarea:focus{outline:none;border-color:#E2468A}
 .foot{text-align:center;color:#6E6488;font-size:.82rem;font-weight:700;margin-top:20px}
 [hidden]{display:none!important}
 @media(max-width:820px){.builder{grid-template-columns:1fr}.prev{position:static;order:-1}.designs{grid-template-columns:repeat(4,1fr)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two small{font-weight:600}
 </style>
 </head>
 <body>
@@ -46,9 +47,11 @@ input:focus,textarea:focus{outline:none;border-color:#E2468A}
     <label>Título<input id="iTitle" maxlength="40"></label>
     <label>¿Quién lo celebra?<input id="iWho" maxlength="30" placeholder="Lucas"></label>
     <label>Frase debajo del nombre<input id="iLine" maxlength="40" placeholder="¡Cumple 6 años!"></label>
+    <div class="two"><label>Hora de la invitación<input type="time" id="iFrom"></label><label>Hasta <small>(opcional)</small><input type="time" id="iTo"></label></div>
+    <p class="sub" id="hourNote" style="font-size:.82rem;margin:4px 0 0"></p>
     <label>Mensaje<textarea id="iMsg" rows="2" maxlength="120">¡Te esperamos para celebrarlo juntos!</textarea></label>
     <label>Confirmar asistencia a (opcional)<input id="iRsvp" maxlength="40" placeholder="Mamá de Lucas · 600 000 000"></label>
-    <p class="sub" style="font-size:.85rem;margin-top:10px">La fecha, la hora y la dirección de la sala se ponen solas.</p>
+    <p class="sub" style="font-size:.85rem;margin-top:10px">La fecha y la dirección de la sala se ponen solas. La hora pon la que quieras para tus invitados.</p>
     <button class="btn ghost" id="back" style="margin-top:8px">← Otra reserva</button></div>
     <div class="prev"><canvas id="cv" width="1080" height="1350" aria-label="Vista previa de la invitación"></canvas>
       <div class="acts"><button class="btn pink" id="dl">⬇️ Descargar imagen</button><button class="btn wa" id="share">Compartir por WhatsApp</button></div></div></div></section>
@@ -96,6 +99,8 @@ function open(r) {
   const who = (r.birthday_child || '').split(',')[0].trim();
   const age = ((r.birthday_child || '').match(/(\d+)/) || [])[1];
   $('iTitle').value = type.includes('cumple') ? '¡Estás invitado a mi cumple!' : type.includes('baby') ? 'Baby shower' : (r.event_type || '¡Vente a la fiesta!');
+  $('iFrom').value = hh(r.start_time); $('iTo').value = '';
+  $('hourNote').textContent = r.start_time ? `Tienes la sala de ${hh(r.start_time)} a ${hh(r.end_time)}. Pon la hora a la que quieres que lleguen los invitados.` : '';
   $('iWho').value = who; $('iLine').value = age && type.includes('cumple') ? `¡Cumple ${age} años!` : '';
   $('designs').innerHTML = DESIGNS.map(d => `<button data-d="${d[0]}" style="background:linear-gradient(160deg,${d[3][0]},${d[3][1]})"><span>${d[1]}</span>${d[2]}</button>`).join('');
   $('stepFind').hidden = true; $('stepBuild').hidden = false; mark(); draw(); window.scrollTo(0, 0);
@@ -126,7 +131,7 @@ function draw() {
   x.fillStyle = dark; fit(x, $('iWho').value || ' ', '700 $px Fredoka, Nunito, sans-serif', 150, W - 260); x.fillText($('iWho').value, W / 2, 500);
   x.fillStyle = '#6B3A9C'; x.font = '600 56px "Dancing Script", Fredoka, cursive'; x.fillText($('iLine').value, W / 2, 580);
   x.fillStyle = dark; x.font = '700 50px Nunito, sans-serif'; x.fillText(fdate(R.event_date), W / 2, 690);
-  x.font = '700 46px Nunito, sans-serif'; x.fillText(`de ${hh(R.start_time)} a ${hh(R.end_time)}`, W / 2, 755);
+  x.font = '700 46px Nunito, sans-serif'; const f = $('iFrom').value, t = $('iTo').value; x.fillText(f && t ? `de ${f} a ${t}` : f ? `a partir de las ${f}` : '', W / 2, 755);
   x.font = '600 38px Nunito, sans-serif'; x.fillStyle = '#4B3A6E'; let y = wrap(x, $('iMsg').value, W / 2, 840, W - 280, 48);
   if ($('iRsvp').value) { x.font = '800 32px Nunito, sans-serif'; x.fillStyle = '#C2357A'; x.fillText('Confirma: ' + $('iRsvp').value, W / 2, Math.min(y + 30, 1020)); }
   // pie
