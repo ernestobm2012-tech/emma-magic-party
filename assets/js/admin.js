@@ -112,6 +112,47 @@ async function refresh(msg) { await loadAll(); go(); if (msg) saved(msg); }
 // ---------- vistas ----------
 const VIEWS = {}, AFTER = {};
 
+// ---------- avisos al móvil (push con la función push de EBM) ----------
+const PUSH_FN = `${SUPABASE_URL}/functions/v1/push`;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); };
+async function pushCall(action, body) {
+  const { data: { session } } = await db.auth.getSession();
+  const r = await fetch(`${PUSH_FN}?action=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No se ha podido');
+  return j;
+}
+async function currentSub() {
+  if (!pushOK) return null;
+  try { return await Promise.race([navigator.serviceWorker.getRegistration().then(reg => reg ? reg.pushManager.getSubscription() : null), new Promise(r => setTimeout(() => r(null), 3000))]); } catch (_) { return null; }
+}
+async function enablePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Has dicho que no a los avisos. Puedes activarlos en los ajustes del navegador.');
+  const reg = await navigator.serviceWorker.register('sw-admin.js'); await navigator.serviceWorker.ready;
+  const { key } = await (await fetch(`${PUSH_FN}?action=key`)).json();
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  await pushCall('subscribe', { subscription: sub.toJSON() });
+}
+async function renderPushCard() {
+  const el = $('pushCard'); if (!el) return;
+  const box = (txt, btns = '') => `<div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--pink)"><div style="font-size:1.8rem">🔔</div><div style="flex:1;min-width:200px">${txt}</div>${btns}</div>`;
+  if (isIOS && !isStandalone) { el.innerHTML = box('<b>Recibe un aviso en el móvil con cada reserva nueva.</b><br><span style="color:var(--ink-s);font-weight:600">En iPhone, primero instala el panel: pulsa el botón Compartir de Safari (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio». Luego ábrelo desde ese icono y activa aquí los avisos.</span>'); return; }
+  if (!pushOK) { el.innerHTML = box('<b>Avisos al móvil</b><br><span style="color:var(--ink-s);font-weight:600">Este navegador no permite avisos. Prueba con Chrome en Android o instala el panel en el iPhone.</span>'); return; }
+  const sub = await currentSub();
+  if (sub && Notification.permission === 'granted') {
+    el.innerHTML = box('<b>Avisos activados en este dispositivo ✅</b><br><span style="color:var(--ink-s);font-weight:600">Te llegará un aviso con cada solicitud de reserva, cada plaza de evento y cada contrato firmado.</span>', '<div class="row-act"><button class="btn btn-ghost btn-s" id="pushTest">Mandar una prueba</button><button class="btn btn-ghost btn-s" id="pushOff">Quitar</button></div>');
+    $('pushTest').onclick = async () => { try { await pushCall('test', { url: new URL('admin.html#resumen', location.href).href }); saved('Prueba enviada: te llegará en unos segundos'); } catch (e) { fail(e); } };
+    $('pushOff').onclick = async () => { try { await pushCall('unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); saved('Avisos quitados en este dispositivo'); renderPushCard(); } catch (e) { fail(e); } };
+    return;
+  }
+  el.innerHTML = box(`<b>Recibe un aviso en el móvil con cada reserva nueva</b><br><span style="color:var(--ink-s);font-weight:600">Solicitudes de reserva, plazas de eventos y contratos firmados. ${isStandalone ? '' : 'Consejo: instala antes el panel como app (menú del navegador › «Añadir a pantalla de inicio» o «Instalar»).'}</span>`, '<button class="btn btn-pink btn-s" id="pushOn">Activar avisos</button>');
+  $('pushOn').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Activando…'; try { await enablePush(); saved('Avisos activados'); await pushCall('test', { url: new URL('admin.html#resumen', location.href).href }).catch(() => {}); } catch (err) { alert(err.message || err); } renderPushCard(); };
+}
+AFTER.resumen = () => { renderPushCard().catch(() => {}); };
+
 VIEWS.resumen = () => {
   const t = today(), now = new Date();
   const pend = S.res.filter(r => r.status === 'pendiente').sort((a, b) => a.created_at < b.created_at ? 1 : -1);
@@ -122,6 +163,7 @@ VIEWS.resumen = () => {
   const nameOf = (S.owner.name || 'Emma').split(' ')[0];
   return `<div class="top"><div><h1>¡${hi}, ${esc(nameOf)}! 👋</h1><p>${cap1(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
     <div class="row-act"><button class="btn btn-pink btn-s" data-act="newres">+ Reserva manual</button><a class="btn btn-ghost btn-s" href="./" target="_blank">Ver la web</a></div></div>
+    <div id="pushCard"></div>
     <div class="kpis">
       <div class="kpi"><small>Solicitudes por contestar</small><b>${pend.length}</b><span>${pend.length ? 'contéstalas por WhatsApp' : 'todo al día'}</span></div>
       <div class="kpi"><small>Fiestas este mes</small><b>${month.length}</b><span>${MONTHS[now.getMonth()]}</span></div>
