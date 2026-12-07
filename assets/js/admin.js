@@ -162,7 +162,7 @@ VIEWS.resumen = () => {
   const h = now.getHours(), hi = h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
   const nameOf = (S.owner.name || 'Emma').split(' ')[0];
   return `<div class="top"><div><h1>¡${hi}, ${esc(nameOf)}! 👋</h1><p>${cap1(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
-    <div class="row-act"><button class="btn btn-pink btn-s" data-act="newres">+ Reserva manual</button><a class="btn btn-ghost btn-s" href="./" target="_blank">Ver la web</a></div></div>
+    <div class="row-act"><button class="btn btn-pink btn-s" data-act="newres">+ Reserva manual</button><a class="btn btn-ghost btn-s" href="./" target="_blank">Ver la web</a><button class="btn btn-ghost btn-s" data-act="pwd">🔑 Mi contraseña</button></div></div>
     <div id="pushCard"></div>
     <div class="kpis">
       <div class="kpi"><small>Solicitudes por contestar</small><b>${pend.length}</b><span>${pend.length ? 'contéstalas por WhatsApp' : 'todo al día'}</span></div>
@@ -270,6 +270,7 @@ document.addEventListener('click', async e => {
   const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard?.writeText(c.dataset.copy); saved('Enlace copiado'); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'pwd') return pwdForm();
   if (a === 'newres') return resForm();
   if (a === 'newplaza') return evPlazaForm(id);
   if (a === 'editplaza') return evPlazaForm(null, S.res.find(r => r.id === id));
@@ -363,6 +364,25 @@ function evPlazaForm(eventId, r) {
     }
     const { error } = await q; if (error) return fail(error); closeModal(); await refresh(editing ? 'Plazas cambiadas' : 'Familia apuntada al evento');
     if (editing) openRes(r.id);
+  };
+}
+
+// Cambiar la contraseña propia
+function pwdForm() {
+  openModal(`<h2>🔑 Cambiar mi contraseña</h2><p style="color:var(--ink-s);font-weight:700">Elige una que solo sepas tú, de al menos 8 caracteres.</p>
+    <label class="fld" style="margin-top:10px">Nueva contraseña<input class="inp" type="password" id="pw1" autocomplete="new-password"></label>
+    <label class="fld" style="margin-top:8px">Repítela<input class="inp" type="password" id="pw2" autocomplete="new-password"></label>
+    <p class="msg err" id="pwMsg"></p><button class="btn btn-pink" id="pwSave" style="width:100%;justify-content:center;margin-top:8px">Guardar</button>`);
+  $('pwSave').onclick = async () => {
+    const a = $('pw1').value, b = $('pw2').value, m = $('pwMsg');
+    if (a.length < 8) return m.textContent = 'Tiene que tener al menos 8 caracteres.';
+    if (a !== b) return m.textContent = 'Las dos contraseñas no coinciden.';
+    if (/^(12345678|123456789|1234567890|87654321|password|contraseña|00000000|11111111)$/i.test(a)) return m.textContent = 'Esa es demasiado fácil. Elige otra.';
+    $('pwSave').disabled = true;
+    const { error } = await db.auth.updateUser({ password: a });
+    $('pwSave').disabled = false;
+    if (error) return m.textContent = 'No se ha podido cambiar: ' + error.message;
+    closeModal(); saved('Contraseña cambiada');
   };
 }
 
