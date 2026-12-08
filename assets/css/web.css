@@ -263,3 +263,6 @@ footer small{opacity:.7}
 @media (max-width:560px){.cal .d .evn{display:none}}
 #modeEvLbl{grid-column:1/-1}
 [hidden]{display:none!important}
+
+.svcs{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:8px}@media(max-width:520px){.svcs{grid-template-columns:1fr}}
+#decoBlock textarea{margin-top:4px}

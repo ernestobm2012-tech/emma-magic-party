@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/base.css?v=1">
-<link rel="stylesheet" href="assets/css/web.css?v=3">
+<link rel="stylesheet" href="assets/css/web.css?v=4">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"EventVenue","name":"Emma Magic Party","address":{"@type":"PostalAddress","streetAddress":"Avenida de Pablo Iglesias, 10","postalCode":"28914","addressLocality":"Leganés","addressRegion":"Madrid","addressCountry":"ES"},"telephone":"+34653548310","sameAs":["https://www.instagram.com/emmamagicparty/"],"maximumAttendeeCapacity":52}</script>
 </head>
 <body>
@@ -44,8 +44,8 @@
       </div>
     </div>
     <div class="collage">
-      <div class="ph p1"><img src="assets/img/photocall.webp" alt="Photocall con globos y castillo" width="640" height="850"></div>
-      <div class="ph p2"><img src="assets/img/entrada.webp" alt="Parque de bolas" width="520" height="860"></div>
+      <div class="ph p1"><img src="assets/img/n-barbie.webp" alt="Photocall con globos y arco de fiesta" width="640" height="853"></div>
+      <div class="ph p2"><img src="assets/img/n-parque.webp" alt="Parque de bolas" width="640" height="853"></div>
       <div class="ph p3"><img src="assets/img/candybar.webp" alt="Mesa de dulces" width="550" height="417"></div>
       <img class="badge" src="assets/img/logo-300.png" alt="" width="118" height="118">
     </div>
@@ -56,9 +56,9 @@
   <div class="wrap">
     <div class="sec-h"><span class="script">Nuestra sala</span><h2>Para que los peques disfruten sin parar</h2><p>Una sala privada, cómoda y preparada para que los mayores celebren con toda la comodidad. Con aire acondicionado, fácil aparcamiento y acceso para personas con movilidad reducida.</p></div>
     <div class="sala-grid" id="salaGrid">
-      <div class="sala-ph"><img src="assets/img/entrada.webp" alt="Parque de bolas" loading="lazy"></div>
-      <div class="sala-ph"><img src="assets/img/sala.webp" alt="Zona de fiestas" loading="lazy"></div>
-      <div class="sala-ph"><img src="assets/img/photocall.webp" alt="Photocall" loading="lazy" style="object-position:center 30%"></div>
+      <div class="sala-ph"><img src="assets/img/n-salon.webp" alt="La sala con parque de bolas y futbolín" loading="lazy"></div>
+      <div class="sala-ph"><img src="assets/img/n-parque.webp" alt="Parque de bolas y zona de fiestas" loading="lazy"></div>
+      <div class="sala-ph"><img src="assets/img/n-sala.webp" alt="Zona de mesas y fiestas" loading="lazy"></div>
     </div>
     <div class="amen">
       <div class="am"><span class="e">🟣</span>Parque de bolas</div>
@@ -124,7 +124,7 @@
   <div class="wrap">
     <div class="sec-h"><span class="script">Así son nuestras fiestas</span><h2>Cada detalle, con mimo</h2></div>
     <div class="gal" id="gal">
-      <div><img src="assets/img/candybar.webp" alt="Mesa dulce" loading="lazy"></div><div><img src="assets/img/botellas.webp" alt="Botellas personalizadas" loading="lazy"></div><div><img src="assets/img/zapato.webp" alt="Fiesta de princesas" loading="lazy"></div><div><img src="assets/img/catering.webp" alt="Catering" loading="lazy"></div>
+      <div><img src="assets/img/n-triana.webp" alt="Mesa dulce con carrito" loading="lazy"></div><div><img src="assets/img/n-barbie.webp" alt="Fiesta Barbie" loading="lazy"></div><div><img src="assets/img/n-mickey.webp" alt="Fiesta de Mickey" loading="lazy"></div><div><img src="assets/img/n-nachos.webp" alt="Catering: nachos, tacos y mini hamburguesas" loading="lazy"></div><div><img src="assets/img/candybar.webp" alt="Mesa dulce" loading="lazy"></div><div><img src="assets/img/botellas.webp" alt="Botellas personalizadas" loading="lazy"></div><div><img src="assets/img/zapato.webp" alt="Fiesta de princesas" loading="lazy"></div><div><img src="assets/img/catering.webp" alt="Catering" loading="lazy"></div>
     </div>
     <div class="videos" id="videos"></div>
   </div>
@@ -198,6 +198,10 @@
         <div class="two"><label>Tipo de celebración<select id="event_type" required></select></label><label>¿Quién lo celebra? <small>(nombre y edad)</small><input id="birthday_child" placeholder="Lucas, 6 años"></label></div>
         <div class="two"><label>Invitados aproximados <small>(máx. <span class="capn">52</span>)</small><input id="guests" type="number" min="1" max="52" inputmode="numeric"></label><label>De ellos, niños<input id="kids" type="number" min="0" max="52" inputmode="numeric"></label></div>
       </fieldset>
+      <fieldset id="svcBlock"><legend>Servicios que te interesan <small>(opcional · el precio te lo da Emma por WhatsApp)</small></legend>
+        <div class="svcs" id="svcList"></div>
+        <label id="decoBlock" hidden>¿Cómo te gustaría la decoración?<textarea id="decoNotes" rows="2" placeholder="Temática, colores, globos, photocall, lo que se te ocurra…"></textarea></label>
+      </fieldset>
       <fieldset><legend id="dataLegend">4. Tus datos</legend>
         <div class="two"><label>Nombre y apellidos<input id="full_name" required autocomplete="name"></label><label>Teléfono (WhatsApp)<input id="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="600 000 000"></label></div>
         <label>Correo electrónico <small>(opcional)</small><input id="email" type="email" autocomplete="email"></label>
@@ -216,7 +220,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/web.js?v=2"></script>
+<script src="assets/js/web.js?v=3"></script>
 <script src="assets/js/track.js" defer></script>
 </body>
 </html>

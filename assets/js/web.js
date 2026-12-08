@@ -170,10 +170,17 @@ function renderEventPrices() {
   $('evSeats').textContent = left == null ? '' : left === 0 ? 'Este evento ya no tiene plazas. Escríbenos por WhatsApp para la lista de espera.' : (left === 1 ? 'Queda 1 plaza.' : `Quedan ${left} plazas.`);
   if (left != null && left > 0) $('evAdults').max = left;
 }
+const SERVICES = ['Animación y pintacaras', 'Personajes princesas', 'Personaje superhéroes', 'Animación con DJ', 'Catering', 'Decoración'];
+function renderServices() {
+  $('svcList').innerHTML = SERVICES.map(n => `<label class="chk"><input type="checkbox" name="svc" value="${esc(n)}"><span>${esc(n)}</span></label>`).join('');
+  $('svcList').addEventListener('change', () => { $('decoBlock').hidden = !document.querySelector('input[name="svc"][value="Decoración"]').checked; });
+}
+const chosenServices = () => [...document.querySelectorAll('input[name="svc"]:checked')].map(i => i.value);
+
 function applyMode() {
   const m = mode(), ev = m === 'evento';
   $('evBlock').hidden = !ev; $('packBlock').hidden = m !== 'pack';
-  $('turnBlock').hidden = ev; $('celebBlock').hidden = ev; $('couponBlock').hidden = ev;
+  $('turnBlock').hidden = ev; $('celebBlock').hidden = ev; $('svcBlock').hidden = ev; $('couponBlock').hidden = ev;
   $('dataLegend').textContent = ev ? '3. Tus datos' : '4. Tus datos';
   $('reqHint').innerHTML = ev ? 'Es una <b>solicitud</b>: tu plaza queda confirmada cuando Emma te responde por WhatsApp.' : `Es una <b>solicitud</b>: la reserva queda confirmada cuando Emma te responde y se abona la fianza de <span class="depn">${eur(RULES.deposit)}</span>.`;
   $('submitBtn').textContent = ev ? 'Pedir mis plazas' : 'Enviar solicitud de reserva';
@@ -251,7 +258,7 @@ function openModal(date, packId, eventId) {
   const d = new Date(date + 'T00:00:00');
   const ds = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); $('modalDate').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
   $('modalDayTag').textContent = GROUPS[dayGroupFor(date)].tag + (FESTIVOS.has(date) ? ' · festivo' : '');
-  $('bookingForm').reset(); $('formMsg').textContent = ''; $('formMsg').className = 'form-msg'; $('couponMsg').textContent = '';
+  $('bookingForm').reset(); $('decoBlock').hidden = true; $('formMsg').textContent = ''; $('formMsg').className = 'form-msg'; $('couponMsg').textContent = '';
   presetPack = packId || presetPack;
   const hasEv = eventsOn(date).length > 0;
   $('modeEvLbl').hidden = !hasEv;
@@ -278,6 +285,7 @@ function okScreen(p, et) {
 }
 
 function initForm() {
+  renderServices();
   $('modalClose').onclick = closeModal;
   $('bookingModal').addEventListener('click', e => { if (e.target.id === 'bookingModal') closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('bookingModal').hidden) closeModal(); });
@@ -355,6 +363,7 @@ function initForm() {
       birthday_child: $('birthday_child').value.trim() || null, extra_hours: Number($('extra_hours').value || 0),
       wants_cleaning: $('wants_cleaning').checked, message: $('message').value.trim() || null,
       coupon_code: coupon ? coupon.code : null, discount_amount: t.disc,
+      services: chosenServices(), decoration_notes: chosenServices().includes('Decoración') ? ($('decoNotes').value.trim() || null) : null,
     };
     if ($('website').value) { okScreen(payload); return; } // trampa para robots
     const btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Enviando…';
