@@ -638,7 +638,7 @@ function ownerBlock() { const o = S.owner; return `<b>${esc(o.business || 'Emma 
 function doPrint(html) { $('print').innerHTML = html; setTimeout(() => window.print(), 150); }
 function printInvoice(id) {
   const i = S.invoices.find(x => x.id === id); if (!i) return; const base = i.total_amount / (1 + i.iva_rate / 100);
-  const html = `<div class="inv-doc" style="box-shadow:none;max-width:760px;margin:0 auto;font-size:.95rem"><div class="h"><div><h4>Factura ${esc(i.invoice_number)}</h4><div>Fecha: ${fmtD(i.issue_date, { day: '2-digit', month: '2-digit', year: 'numeric' })}</div></div><img src="assets/img/logo-300.png" alt=""></div>
+  const html = `<div class="inv-doc" style="box-shadow:none;max-width:760px;margin:0 auto;font-size:.95rem"><div class="h"><div><h4>Factura ${esc(i.invoice_number)}</h4><div>Fecha: ${fmtD(i.issue_date, { day: '2-digit', month: '2-digit', year: 'numeric' })}</div></div><img src="assets/img/logo-300.png?v=2" alt=""></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px"><div>${ownerBlock()}</div><div><b>${esc(i.client_name)}</b><br>${i.client_dni ? 'NIF: ' + esc(i.client_dni) + '<br>' : ''}${esc(i.client_address || '')}<br>${esc(i.client_town || '')}<br>${esc(i.client_phone || '')} ${esc(i.client_email || '')}</div></div>
     <table><thead><tr><th>Concepto</th><th style="text-align:right">Importe</th></tr></thead><tbody><tr><td>${esc(i.concept)}</td><td style="text-align:right">${eur2(base)}</td></tr></tbody></table>
     <div class="tot"><span>Base imponible ${eur2(base)}</span><span>IVA ${i.iva_rate} % ${eur2(i.total_amount - base)}</span><b>Total ${eur2(i.total_amount)}</b></div><p style="margin-top:14px;color:#666">Forma de pago: ${esc(i.payment_method || '')}</p></div>`;
@@ -700,7 +700,7 @@ AFTER.estadisticas = async () => {
 // Contrato firmado (imprimir)
 function printContract(id) {
   const r = S.res.find(x => x.id === id), s = sigOf(r); if (!s) return; const p = priceParts(r); const o = S.owner;
-  const html = `<div style="max-width:760px;margin:0 auto;font-size:.92rem;line-height:1.5;color:#222"><div style="text-align:center"><img src="assets/img/logo-300.png" style="width:90px;border-radius:50%" alt=""><h2 style="margin:8px 0">Contrato de arrendamiento de sala de eventos</h2></div>
+  const html = `<div style="max-width:760px;margin:0 auto;font-size:.92rem;line-height:1.5;color:#222"><div style="text-align:center"><img src="assets/img/logo-300.png?v=2" style="width:90px;border-radius:50%" alt=""><h2 style="margin:8px 0">Contrato de arrendamiento de sala de eventos</h2></div>
     <p>En Leganés, a ${new Date(s.signed_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
     <p><b>Arrendadora:</b> ${esc(o.name)} (${esc(o.business)}), DNI ${esc(o.dni)}, domicilio fiscal en ${esc(o.address)}, ${esc(o.town)}.</p>
     <p><b>Arrendatario:</b> ${esc(s.client_full_name)}, DNI ${esc(s.client_dni)}, domicilio en ${esc(s.client_address)}, ${esc(s.client_town)}. Correo ${esc(s.client_email || '')}, teléfono ${esc(s.client_phone || '')}.</p>
