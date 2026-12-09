@@ -104,10 +104,10 @@ async function loadGallery() {
 async function loadVideos() {
   const { data } = await db.from('emma_videos').select('*').order('created_at', { ascending: false });
   if (!data || !data.length) return;
-  $('videos').innerHTML = data.slice(0, 4).map(v => `<div class="v" data-yt="${esc(v.youtube_id)}"><img src="https://i.ytimg.com/vi/${esc(v.youtube_id)}/hqdefault.jpg" alt="${esc(v.caption || 'Vídeo')}" loading="lazy"><span>▶</span></div>`).join('');
+  $('videos').innerHTML = data.slice(0, 4).map(v => `<div class="v" data-yt="${esc(v.youtube_id)}" role="button" tabindex="0" aria-label="${esc(v.caption || 'Ver vídeo')}"><span>▶</span><small>${esc(v.caption || 'Ver vídeo')}</small></div>`).join('');
   $('videos').addEventListener('click', e => {
     const v = e.target.closest('[data-yt]'); if (!v || v.querySelector('iframe')) return;
-    v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.dataset.yt)}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.dataset.yt)}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
   });
 }
 

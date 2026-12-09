@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://rhjbpkaesobsbnkvioyh.supabase.co https://ernestobm2012-tech.github.io; font-src 'self'; connect-src 'self' https://rhjbpkaesobsbnkvioyh.supabase.co; frame-src https://www.youtube-nocookie.com https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crea tu invitación · Emma Magic Party</title>
 <meta name="description" content="Si has reservado tu fiesta en Emma Magic Party, crea gratis la invitación para tus invitados.">
@@ -57,7 +59,7 @@ input:focus,textarea:focus{outline:none;border-color:#E2468A}
       <div class="acts"><button class="btn pink" id="dl">⬇️ Descargar imagen</button><button class="btn wa" id="share">Compartir por WhatsApp</button></div></div></div></section>
   <p class="foot">Emma Magic Party · Avenida de Pablo Iglesias, 10 · 28914 Leganés · <a href="privacidad.html" style="color:inherit">Privacidad</a></p>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/vendor/supabase.js"></script>
 <script src="assets/js/track.js" defer></script>
 <script>
 const db = window.supabase.createClient('https://rhjbpkaesobsbnkvioyh.supabase.co', 'sb_publishable_MlzXIojQfbcUDiHUGJ_4wg_lcWCmJ27');
