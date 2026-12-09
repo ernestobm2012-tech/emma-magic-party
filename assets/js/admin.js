@@ -214,7 +214,7 @@ function resCard(r) {
 function waConfirm(r) {
   const d = fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long' });
   if (r.event_id) { const p = priceParts(r); return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party 🎈 Te confirmo tus plazas para «${p.ev?.title || 'el evento'}» el ${d}${r.start_time ? ` a las ${hhmm(r.start_time)}` : ''}: ${r.event_adults} ${r.event_adults == 1 ? 'entrada' : 'entradas'} de adulto + peque${r.event_companions ? ` y ${r.event_companions} ${r.event_companions == 1 ? 'acompañante' : 'acompañantes'}` : ''}. Total: ${eur(p.total)}. ¿Te paso cómo pagarlo?`; }
-  return `¡Hola ${r.full_name.split(' ')[0]}! Soy Emma, de Emma Magic Party 🎈 Tengo libre el ${d} de ${hhmm(r.start_time)} a ${hhmm(r.end_time)} para tu ${(r.event_type || 'fiesta').toLowerCase()}. Para dejarlo reservado, la fianza es de ${eur(S.rules.deposit)}. ¿Te lo confirmo?`;
+  return `Hola, ${r.full_name.split(' ')[0]}. Soy Emma, de Emma Magic Party 🎈 Te informo de que sí tengo libre el ${d} de ${hhmm(r.start_time)} a ${hhmm(r.end_time)} para tu ${(r.event_type || 'fiesta').toLowerCase()}. ¿Quieres que te informe de cómo dejar reservado tu día?`;
 }
 function waReject(r) {
   const d = fmtD(r.event_date, { weekday: 'long', day: 'numeric', month: 'long' });
