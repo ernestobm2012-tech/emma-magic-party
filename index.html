@@ -16,7 +16,7 @@
 <link rel="preload" href="assets/fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/base.css?v=1">
-<link rel="stylesheet" href="assets/css/web.css?v=11">
+<link rel="stylesheet" href="assets/css/web.css?v=12">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"EventVenue","name":"Emma Magic Party","address":{"@type":"PostalAddress","streetAddress":"Avenida de Pablo Iglesias, 10","postalCode":"28914","addressLocality":"Leganés","addressRegion":"Madrid","addressCountry":"ES"},"telephone":"+34653548310","sameAs":["https://www.instagram.com/emmamagicparty/"],"maximumAttendeeCapacity":52}</script>
 </head>
 <body>
@@ -119,9 +119,24 @@
   <div class="wrap">
     <div class="sec-h"><span class="script">Haz tu fiesta única</span><h2>Servicios extra</h2><p>Añade a tu fiesta lo que más te guste. Los eliges al pedir tu fecha y Emma te cuenta disponibilidad y precio por WhatsApp.</p></div>
 
-    <div class="xs" id="personajes">
-      <div class="xs-h"><span>👑</span><div><h3>Princesas y superhéroes</h3><p>Celebra con nosotros con tu princesa o superhéroe favorito: en Emma Magic Party puedes contratar el que más te guste para tu fiesta.</p></div></div>
-      <div class="pj" id="pjGrid"></div>
+    <div class="xs" id="animacion">
+      <div class="xs-h"><span>🎨</span><div><h3>Animación y pintacaras</h3><p>Animación y pintacaras para que los peques no paren de reír y de jugar.</p></div></div>
+      <div class="pj sm" id="anGrid"></div>
+    </div>
+
+    <div class="xs" id="princesas">
+      <div class="xs-h"><span>👑</span><div><h3>Personajes de princesas</h3><p>Celebra con nosotros con tu princesa favorita: en Emma Magic Party puedes contratar la que más te guste para tu fiesta.</p></div></div>
+      <div class="pj" id="prGrid"></div>
+    </div>
+
+    <div class="xs" id="superheroes">
+      <div class="xs-h"><span>🦸</span><div><h3>Personajes de superhéroes</h3><p>¿Prefieres un superhéroe? Puedes contratar el que más te guste para tu fiesta.</p></div></div>
+      <div class="pj" id="shGrid"></div>
+    </div>
+
+    <div class="xs" id="dj">
+      <div class="xs-h"><span>🎧</span><div><h3>Animación con DJ</h3><p>Animación con DJ para que toda la fiesta baile y cante.</p></div></div>
+      <div class="pj sm" id="djGrid"></div>
     </div>
 
     <div class="xs" id="catering">
@@ -129,9 +144,9 @@
       <div class="pj sm" id="catGrid"></div>
     </div>
 
-    <div class="xs" id="animacion">
-      <div class="xs-h"><span>🎨</span><div><h3>Animación y pintacaras</h3><p>Animación y pintacaras para que los peques no paren de reír y de jugar.</p></div></div>
-      <div class="pj sm" id="anGrid"></div>
+    <div class="xs" id="decoracion">
+      <div class="xs-h"><span>🎈</span><div><h3>Decoración</h3><p>Decoración para tu fiesta. Cuéntale a Emma cómo te gustaría y ella te lo prepara.</p></div></div>
+      <div class="pj sm" id="decGrid"></div>
     </div>
 
     <div class="pj-cta"><a class="btn btn-pink" href="#reservar">Reservar fecha</a><a class="btn btn-wa" href="https://wa.me/34653548310?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20los%20servicios%20extra" target="_blank" rel="noopener" data-social="whatsapp">💬 Preguntar por WhatsApp</a></div>
@@ -246,7 +261,7 @@
 </div>
 
 <script src="assets/js/vendor/supabase.js"></script>
-<script src="assets/js/web.js?v=6"></script>
+<script src="assets/js/web.js?v=7"></script>
 <script src="assets/js/track.js" defer></script>
 </body>
 </html>

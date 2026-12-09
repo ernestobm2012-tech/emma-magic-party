@@ -96,10 +96,10 @@ async function loadEvents() {
 async function loadGallery() {
   const { data } = await db.from('emma_gallery_images').select('*').order('sort_order').order('created_at');
   if (!data || !data.length) return;
-  const EXTRA = ['sala', 'personajes', 'catering', 'animacion'];
+  const EXTRA = ['sala', 'animacion', 'princesas', 'superheroes', 'dj', 'catering', 'decoracion'];
   const fiestas = data.filter(g => !EXTRA.includes(g.section)), sala = data.filter(g => g.section === 'sala');
   const fig = g => `<figure><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`;
-  [['personajes', 'pjGrid'], ['catering', 'catGrid'], ['animacion', 'anGrid']].forEach(([sec, id]) => {
+  [['animacion', 'anGrid'], ['princesas', 'prGrid'], ['superheroes', 'shGrid'], ['dj', 'djGrid'], ['catering', 'catGrid'], ['decoracion', 'decGrid']].forEach(([sec, id]) => {
     const list = data.filter(g => g.section === sec); const el = $(id);
     if (list.length) el.innerHTML = list.slice(0, 12).map(fig).join(''); else el.remove();
   });
