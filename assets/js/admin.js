@@ -551,7 +551,7 @@ AFTER.cupones = () => {
 };
 
 // Galería
-const SECTIONS = { fiestas: 'Así son nuestras fiestas', sala: 'La sala (las 3 primeras salen arriba)' };
+const SECTIONS = { fiestas: 'Así son nuestras fiestas', sala: 'La sala (las 3 primeras salen arriba)', personajes: 'Servicios extra · Princesas y superhéroes', catering: 'Servicios extra · Catering', animacion: 'Servicios extra · Animación y pintacaras' };
 VIEWS.galeria = () => `<div class="top"><div><h1>Galería de la web</h1><p>Sube o quita fotos y vídeos cuando quieras, también desde el móvil</p></div><span class="chip conf">${S.gallery.length} fotos publicadas</span></div>
   <div class="up" style="margin-bottom:16px"><span class="big">📷</span><div style="flex:1;min-width:180px"><b style="font-family:Fredoka;color:var(--lila-d);font-size:1.1rem">Añadir fotos a la web</b><div style="font-weight:700;color:var(--ink-s);font-size:.88rem">Elige la sección y las fotos (puedes elegir varias)</div></div>
     <select class="inp" id="gSec" style="width:auto">${Object.entries(SECTIONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><label class="btn btn-pink btn-s" style="cursor:pointer">Subir fotos<input type="file" id="gFile" accept="image/*" multiple></label></div>

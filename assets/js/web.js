@@ -96,7 +96,13 @@ async function loadEvents() {
 async function loadGallery() {
   const { data } = await db.from('emma_gallery_images').select('*').order('sort_order').order('created_at');
   if (!data || !data.length) return;
-  const fiestas = data.filter(g => g.section !== 'sala'), sala = data.filter(g => g.section === 'sala');
+  const EXTRA = ['sala', 'personajes', 'catering', 'animacion'];
+  const fiestas = data.filter(g => !EXTRA.includes(g.section)), sala = data.filter(g => g.section === 'sala');
+  const fig = g => `<figure><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`;
+  [['personajes', 'pjGrid'], ['catering', 'catGrid'], ['animacion', 'anGrid']].forEach(([sec, id]) => {
+    const list = data.filter(g => g.section === sec); const el = $(id);
+    if (list.length) el.innerHTML = list.slice(0, 12).map(fig).join(''); else el.remove();
+  });
   if (fiestas.length) $('gal').innerHTML = fiestas.slice(0, 12).map(g => `<div><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy"></div>`).join('');
   if (sala.length >= 3) $('salaGrid').innerHTML = sala.slice(0, 3).map(g => `<div class="sala-ph"><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy"></div>`).join('');
 }
