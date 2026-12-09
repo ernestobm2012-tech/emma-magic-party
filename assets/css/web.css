@@ -286,3 +286,5 @@ footer .credit{text-align:center;font-size:.66rem;opacity:.55;padding:0 16px 14p
 .pj.sm{grid-template-columns:repeat(3,1fr);max-width:820px;margin-left:auto;margin-right:auto}
 .pj.sm figure{aspect-ratio:4/3}
 @media(max-width:820px){.pj.sm{grid-template-columns:repeat(2,1fr)}}
+
+.packs-pay{text-align:center;margin:22px 0 0}.packs-pay span{display:inline-block;background:var(--pink-s);color:var(--pink-d);font-weight:800;padding:9px 18px;border-radius:999px}
