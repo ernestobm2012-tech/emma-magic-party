@@ -509,13 +509,17 @@ function evForm(e) {
     <div class="grid2" style="margin-top:8px"><label class="fld">Precio adulto + peque (€)<input class="inp" type="number" id="eA" value="${e?.price_adult ?? ''}"></label><label class="fld">Precio acompañante (€)<input class="inp" type="number" id="eC" value="${e?.price_companion ?? ''}"></label></div>
     <label class="fld" style="margin-top:8px">Plazas (entradas de adulto + peque) · vacío = sin límite<input class="inp" type="number" min="1" id="eCap" value="${e?.capacity ?? ''}" placeholder="Sin límite"></label>
     <label class="fld" style="margin-top:8px">Qué incluye<textarea class="inp" id="eI" rows="3">${esc(e?.includes || '')}</textarea></label>
-    <label class="fld" style="margin-top:8px">Cartel o foto (opcional)<input class="inp" type="file" id="eF" accept="image/*"></label>
+    <div class="fld" style="margin-top:8px">Foto del evento <small style="font-weight:600;color:var(--ink-s)">(la que sale en su tarjeta de la web: una princesa, Papá Noel…)</small>
+      <div id="eFp" style="margin:6px 0">${e?.image_path ? `<img src="${esc(pubUrl(e.image_path))}" alt="" style="width:120px;height:150px;object-fit:cover;object-position:center 20%;border-radius:14px;display:block">` : '<span style="color:var(--ink-s);font-weight:600">Todavía no tiene foto: saldrá un dibujo.</span>'}</div>
+      <input class="inp" type="file" id="eF" accept="image/*">
+      ${e?.image_path ? '<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="eRm"> Quitar la foto actual</label>' : ''}</div>
     <div class="toggle-row">Mostrar en la web<label class="switch"><input type="checkbox" id="eOn" ${e?.active !== false ? 'checked' : ''}><span></span></label></div>
     <button class="btn btn-pink" id="eSave" style="width:100%;justify-content:center;margin-top:10px">Guardar</button>`);
+  $('eF').onchange = () => { const f = $('eF').files[0]; if (f) $('eFp').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="" style="width:120px;height:150px;object-fit:cover;object-position:center 20%;border-radius:14px;display:block">`; };
   $('eSave').onclick = async () => {
     const row = { title: $('eT').value.trim(), event_date: $('eD').value, start_time: $('eS').value || null, end_time: $('eE').value || null, price_adult: $('eA').value === '' ? null : Number($('eA').value), price_companion: $('eC').value === '' ? null : Number($('eC').value), includes: $('eI').value.trim() || null, active: $('eOn').checked, capacity: $('eCap').value === '' ? null : Number($('eCap').value) };
     if (!row.title || !row.event_date) return alert('Pon el título y la fecha.');
-    const f = $('eF').files[0]; if (f) { const path = await upload(f, 'eventos'); if (!path) return; row.image_path = path; }
+    const f = $('eF').files[0]; if (f) { const path = await upload(await shrink(f), 'eventos'); if (!path) return; row.image_path = path; } else if ($('eRm')?.checked) row.image_path = null;
     const { error } = e ? await db.from('emma_events').update(row).eq('id', e.id) : await db.from('emma_events').insert(row);
     if (error) return fail(error); closeModal(); refresh('Evento guardado · ya sale en la web');
   };
