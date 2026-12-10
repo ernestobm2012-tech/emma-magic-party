@@ -104,7 +104,7 @@ async function loadGallery() {
     if (list.length) el.innerHTML = list.slice(0, 12).map(fig).join(''); else el.remove();
   });
   if (fiestas.length) $('gal').innerHTML = fiestas.slice(0, 12).map(g => `<div><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy"></div>`).join('');
-  if (sala.length >= 3) $('salaGrid').innerHTML = sala.slice(0, 3).map(g => `<div class="sala-ph"><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy"></div>`).join('');
+  if (sala.length >= 3) $('salaGrid').innerHTML = sala.slice(0, 6).map(g => `<div class="sala-ph"><img src="${esc(pubUrl(g.image_path))}" alt="${esc(g.caption || '')}" loading="lazy"></div>`).join('');
 }
 
 async function loadVideos() {

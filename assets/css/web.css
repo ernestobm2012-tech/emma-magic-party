@@ -115,7 +115,7 @@ footer small{opacity:.7}
   .hero{padding:30px 0 40px} .hero .wrap{grid-template-columns:1fr;gap:26px} .hero h1{font-size:2.3rem}
   .collage{height:360px} .collage .p1{height:300px} .collage .p2{height:200px} .collage .p3{height:140px} .collage .badge{width:84px;height:84px}
   section{padding:50px 0} .sec-h h2{font-size:1.9rem}
-  .sala-grid{grid-template-columns:1fr 1fr} .sala-ph{height:220px} .sala-ph:last-child{display:none}
+  .sala-grid{grid-template-columns:1fr 1fr} .sala-ph{height:220px}
   .amen{grid-template-columns:repeat(2,1fr)} .packs{grid-template-columns:1fr} .evs{grid-template-columns:1fr} .ev{grid-template-columns:120px 1fr}
   .gal{grid-template-columns:1fr 1fr} .gal div{height:180px} .bk{grid-template-columns:1fr} .bk-l{border-right:0;border-bottom:1px solid var(--line);padding:22px} .bk-r{padding:22px}
   .rev{grid-template-columns:1fr} .wrap{padding:0 18px} .hero .facts{flex-wrap:wrap;gap:12px}
