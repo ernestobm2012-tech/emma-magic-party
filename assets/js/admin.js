@@ -696,12 +696,21 @@ VIEWS.estadisticas = () => {
 };
 AFTER.estadisticas = async () => {
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { statP = Number(b.dataset.sp); go(); });
+  const PAGE = { '/': 'Portada', '/invitacion.html': 'Crear invitación', '/contrato.html': 'Contrato', '/privacidad.html': 'Privacidad', '/aviso-legal.html': 'Aviso legal', '/cookies.html': 'Cookies' };
+  const REF = r => r === '(directo)' ? 'Directo (enlace, WhatsApp, escribir la web)' : r;
+  const list = (rows, label) => rows && rows.length ? rows.map(r => `<div class="hb"><span>${esc(label(r))}</span><div class="t"><i style="width:${r.visits / Math.max(1, ...rows.map(x => x.visits)) * 100}%"></i></div><b>${r.visits}</b></div>`).join('') : '<p class="empty">Sin datos todavía.</p>';
   try {
-    const { data, error } = await db.rpc('client_web_stats', { p_client: S.clientId, p_from: addDays(today(), -30), p_to: today() });
-    if (error) throw error; const d = Array.isArray(data) ? data[0] : data;
-    const tot = d?.totals || d || {};
-    $('webStats').innerHTML = `<div class="kpi" style="box-shadow:none;padding:0"><small>Últimos 30 días</small><b>${tot.views ?? tot.page_views ?? 0}</b><span>${tot.visitors ?? tot.people ?? 0} personas distintas</span></div>`;
-  } catch (e) { $('webStats').innerHTML = '<p class="empty">Las visitas aparecerán cuando la web esté publicada.</p>'; }
+    const call = (from) => db.rpc('client_web_stats', { p_client: S.clientId, p_from: from, p_to: today() });
+    const [per, tot] = await Promise.all([call(addDays(today(), -statP)), call('2020-01-01')]);
+    if (per.error) throw per.error; if (tot.error) throw tot.error;
+    const d = per.data || {}, t = tot.data || {};
+    const lbl = statP >= 3650 ? 'Desde el principio' : `Últimos ${statP} días`;
+    $('webStats').innerHTML = `<div class="kpis" style="grid-template-columns:1fr 1fr;margin:0 0 12px"><div class="kpi" style="box-shadow:none;padding:0"><small>${lbl}</small><b>${d.visits ?? 0}</b><span>páginas vistas · ${d.people ?? 0} visitantes</span></div><div class="kpi" style="box-shadow:none;padding:0"><small>Desde el principio</small><b>${t.visits ?? 0}</b><span>páginas vistas · ${t.people ?? 0} visitantes</span></div></div>
+      <small style="color:var(--ink-s)">Un visitante que vuelve otro día se cuenta otra vez (no se guarda nada para reconocerle).</small>
+      <h4 style="margin:14px 0 6px">Páginas más vistas</h4>${list(d.pages, r => PAGE[r.path] || r.path)}
+      <h4 style="margin:14px 0 6px">De dónde llegan</h4>${list(d.referrers, r => REF(r.ref))}
+      <h4 style="margin:14px 0 6px">Desde qué aparato</h4>${list(d.devices, r => r.device)}`;
+  } catch (e) { $('webStats').innerHTML = '<p class="empty">No se han podido cargar las visitas.</p>'; }
 };
 
 // Contrato firmado (imprimir)

@@ -282,6 +282,10 @@ function openModal(date, packId, eventId) {
   $('modalDayTag').textContent = GROUPS[dayGroupFor(date)].tag + (FESTIVOS.has(date) ? ' · festivo' : '');
   $('bookingForm').reset(); $('decoBlock').hidden = true; $('formMsg').textContent = ''; $('formMsg').className = 'form-msg'; $('couponMsg').textContent = '';
   presetPack = packId || presetPack;
+  // Nochebuena, Nochevieja, Navidad y Año Nuevo: solo alquiler de sala (sin packs)
+  const noPack = ['nochebuena', 'navidad'].includes(dayGroupFor(date));
+  document.querySelector('input[name="mode"][value="pack"]').closest('label').hidden = noPack;
+  if (noPack) { presetPack = null; $('modalDayTag').textContent += ' · solo alquiler de la sala'; }
   const hasEv = eventsOn(date).length > 0;
   $('modeEvLbl').hidden = !hasEv;
   if (hasEv) $('modalDayTag').textContent += ' · 🎉 ' + eventsOn(date).map(e => e.title).join(' · ');
