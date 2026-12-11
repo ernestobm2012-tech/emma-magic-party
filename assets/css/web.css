@@ -128,6 +128,8 @@ footer small{opacity:.7}
 /* tarifas */
 #tarifas{background:#fff}
 .tarifas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tarifas.two{grid-template-columns:repeat(2,1fr)}
+#tarifas-nav{margin-top:26px}.nav-h{font-size:1.3rem;margin-bottom:14px;text-align:center}
 .tf{background:var(--pink-xs);border:1px solid var(--line);border-radius:22px;padding:20px 20px 14px;box-shadow:0 4px 14px rgba(107,58,156,.06)}
 .tf h3{font-size:1.15rem;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .tf .row{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px dashed var(--line);gap:10px}
@@ -225,7 +227,7 @@ footer small{opacity:.7}
 .inv-cta .script{font-size:1.4rem}
 .map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .map .card{z-index:2}
-@media (max-width:900px){.tarifas{grid-template-columns:1fr}.conds{grid-template-columns:1fr}}
+@media (max-width:900px){.tarifas,.tarifas.two{grid-template-columns:1fr}.conds{grid-template-columns:1fr}}
 @media (max-width:760px){
   .bk{grid-template-columns:1fr}.bk-l{border-right:0;border-bottom:1px solid var(--line);padding:20px}.bk-r{padding:20px}
   .bk-logo{display:none}.videos{grid-template-columns:1fr}.f .two{grid-template-columns:1fr}

@@ -13,6 +13,8 @@ const GROUPS = {
   lunes_jueves: { title: 'De lunes a jueves', icon: '🌤️', tag: 'Tarifa de lunes a jueves' },
   viernes_visperas: { title: 'Viernes y vísperas de festivo', icon: '🎉', tag: 'Tarifa de viernes y vísperas de festivo' },
   finde_festivos: { title: 'Sábados, domingos y festivos', icon: '👑', tag: 'Tarifa de sábado, domingo o festivo' },
+  nochebuena: { title: 'Nochebuena y Nochevieja', icon: '🌟', tag: 'Tarifa especial de Nochebuena / Nochevieja', season: true },
+  navidad: { title: 'Navidad y Año Nuevo', icon: '🎄', tag: 'Tarifa especial de Navidad / Año Nuevo', season: true },
 };
 
 let RULES = { deposit: 50, cleaning: 30, extra_hour: 25, capacity: 52 };
@@ -24,6 +26,9 @@ const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.get
 const pubUrl = p => !p ? '' : /^https?:/.test(p) ? p : `${SUPABASE_URL}/storage/v1/object/public/emma-galeria/${p}`;
 
 function dayGroupFor(s) {
+  const md = s.slice(5);
+  if (md === '12-24' || md === '12-31') return 'nochebuena';
+  if (md === '12-25' || md === '01-01') return 'navidad';
   const dow = new Date(s + 'T00:00:00').getDay();
   if (dow === 0 || dow === 6 || FESTIVOS.has(s)) return 'finde_festivos';
   if (dow === 5 || FESTIVOS.has(addDays(s, 1))) return 'viernes_visperas';
@@ -48,12 +53,22 @@ async function loadRules() {
 async function loadPlans() {
   const { data } = await db.from('emma_pricing_plans').select('*').eq('active', true).order('sort_order');
   PLANS = data || [];
-  $('tarifas-grid').innerHTML = Object.entries(GROUPS).map(([k, g]) => {
+  const card = ([k, g]) => {
     const rows = PLANS.filter(p => p.day_group === k);
     if (!rows.length) return '';
-    return `<div class="tf"><h3>${g.icon} ${g.title}</h3>${rows.map(p => `<div class="row"><div><b>${esc(p.label)}</b><small>${esc(p.hours_range)}</small></div><span class="p">${eur(p.price)}</span></div>`).join('')}</div>`;
-  }).join('') || '<div class="loading">Consulta las tarifas por WhatsApp.</div>';
+    const exh = rows[0].extra_hour != null ? `<div class="row"><div><b>Hora extra</b></div><span class="p">${eur(rows[0].extra_hour)}</span></div>` : '';
+    return `<div class="tf"><h3>${g.icon} ${g.title}</h3>${rows.map(p => `<div class="row"><div><b>${esc(p.label)}</b><small>${esc(p.hours_range)}</small></div><span class="p">${eur(p.price)}</span></div>`).join('')}${exh}</div>`;
+  };
+  const all = Object.entries(GROUPS);
+  $('tarifas-grid').innerHTML = all.filter(([, g]) => !g.season).map(card).join('') || '<div class="loading">Consulta las tarifas por WhatsApp.</div>';
+  // Tarifas de Navidad: solo se enseñan en temporada (1 nov – 2 ene); el calendario las aplica siempre a esas fechas.
+  const now = new Date(), md = (now.getMonth() + 1) * 100 + now.getDate();
+  const inSeason = md >= 1101 || md <= 102;
+  const nav = all.filter(([, g]) => g.season).map(card).join('');
+  const box = $('tarifas-nav');
+  if (box) { box.hidden = !(inSeason && nav); box.querySelector('.tarifas').innerHTML = nav; }
 }
+const extraHourFor = plan => plan && plan.extra_hour != null ? Number(plan.extra_hour) : Number(RULES.extra_hour);
 
 async function loadPacks() {
   const { data } = await db.from('emma_packs').select('*').eq('active', true).order('sort_order');
@@ -218,7 +233,7 @@ function computeDiscount(base, c) {
   if (c.discount_type === 'porcentaje') return Math.round(base * v) / 100;
   if (c.discount_type === 'fijo') return Math.min(base, v);
   if (c.discount_type === 'precio_final') return Math.max(0, base - v);
-  if (c.discount_type === 'hora_extra') return Number($('extra_hours').value) > 0 ? Number(RULES.extra_hour) : 0;
+  if (c.discount_type === 'hora_extra') return Number($('extra_hours').value) > 0 ? extraHourFor(selectedPlan()) : 0;
   return 0;
 }
 function couponFits(c) {
@@ -230,7 +245,7 @@ function couponFits(c) {
 function totals() {
   const plan = selectedPlan(), pack = selectedPack();
   const base = pack ? Number(pack.price || 0) : Number(plan?.price || 0);
-  const eh = Number($('extra_hours').value || 0) * Number(RULES.extra_hour);
+  const eh = Number($('extra_hours').value || 0) * extraHourFor(plan);
   const cl = $('wants_cleaning').checked ? Number(RULES.cleaning) : 0;
   const disc = coupon ? (coupon.discount_type === 'hora_extra' ? computeDiscount(0, coupon) : computeDiscount(base, coupon)) : 0;
   return { plan, pack, base, eh, cl, disc, total: Math.max(0, base + eh + cl - disc) };
@@ -249,6 +264,7 @@ function updateSummary() {
     return;
   }
   const t = totals();
+  document.querySelectorAll('.exh').forEach(e => e.textContent = eur(extraHourFor(t.plan)));
   const rows = [];
   if (t.pack) rows.push([`${t.pack.name} (sala incluida)`, eur(t.base)]);
   else if (t.plan) rows.push([`Sala · ${t.plan.label} (${t.plan.hours_range})`, eur(t.base)]);

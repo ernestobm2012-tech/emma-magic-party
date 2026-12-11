@@ -20,7 +20,7 @@ const normPhone = s => { let d = digits(s); if (d.startsWith('0034')) d = d.slic
 const waLink = (phone, text) => `https://wa.me/34${normPhone(phone)}?text=${encodeURIComponent(text || '')}`;
 const pubUrl = p => !p ? '' : /^https?:/.test(p) ? p : `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${p}`;
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const GROUPS = { lunes_jueves: 'Lunes a jueves', viernes_visperas: 'Viernes y vísperas de festivo', finde_festivos: 'Sábados, domingos y festivos' };
+const GROUPS = { lunes_jueves: 'Lunes a jueves', viernes_visperas: 'Viernes y vísperas de festivo', finde_festivos: 'Sábados, domingos y festivos', nochebuena: 'Nochebuena y Nochevieja', navidad: 'Navidad y Año Nuevo' };
 const ST = { pendiente: ['pend', 'Pendiente'], confirmada: ['conf', 'Confirmada'], cancelada: ['canc', 'Cancelada'] };
 
 const S = { res: [], plans: [], packs: [], events: [], coupons: [], gallery: [], videos: [], invoices: [], sigs: [], invs: [], fest: new Set(), owner: {}, rules: { deposit: 50, cleaning: 30, extra_hour: 25, capacity: 52 }, clientId: null, view: 'resumen' };
@@ -42,6 +42,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 function toast(k, t, p) { $('toastK').textContent = k; $('toastT').textContent = t; $('toastP').textContent = p; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 7000); }
 
 function dayGroupFor(s) {
+  const md = s.slice(5);
+  if (md === '12-24' || md === '12-31') return 'nochebuena';
+  if (md === '12-25' || md === '01-01') return 'navidad';
   const dow = new Date(s + 'T00:00:00').getDay();
   if (dow === 0 || dow === 6 || S.fest.has(s)) return 'finde_festivos';
   if (dow === 5 || S.fest.has(addDays(s, 1))) return 'viernes_visperas';
@@ -61,7 +64,7 @@ function priceParts(r) {
   }
   const plan = planOf(r), pack = packOf(r);
   const base = pack ? Number(pack.price || 0) : Number(plan?.price || 0);
-  const eh = Number(r.extra_hours || 0) * Number(S.rules.extra_hour);
+  const eh = Number(r.extra_hours || 0) * Number(plan?.extra_hour ?? S.rules.extra_hour);
   const cl = r.wants_cleaning ? Number(S.rules.cleaning) : 0;
   const disc = Number(r.discount_amount || 0);
   const calc = Math.max(0, base + eh + cl - disc);
