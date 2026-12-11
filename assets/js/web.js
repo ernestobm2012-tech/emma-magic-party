@@ -56,7 +56,7 @@ async function loadPlans() {
   const card = ([k, g]) => {
     const rows = PLANS.filter(p => p.day_group === k);
     if (!rows.length) return '';
-    const exh = rows[0].extra_hour != null ? `<div class="row"><div><b>Hora extra</b></div><span class="p">${eur(rows[0].extra_hour)}</span></div>` : '';
+    const exh = (rows[0].extra_hour != null ? `<div class="row"><div><b>Hora extra</b></div><span class="p">${eur(rows[0].extra_hour)}</span></div>` : '') + (rows[0].deposit != null ? `<div class="row"><div><b>Fianza</b></div><span class="p">${eur(rows[0].deposit)}</span></div>` : '');
     return `<div class="tf"><h3>${g.icon} ${g.title}</h3>${rows.map(p => `<div class="row"><div><b>${esc(p.label)}</b><small>${esc(p.hours_range)}</small></div><span class="p">${eur(p.price)}</span></div>`).join('')}${exh}</div>`;
   };
   const all = Object.entries(GROUPS);
@@ -68,6 +68,7 @@ async function loadPlans() {
   const box = $('tarifas-nav');
   if (box) { box.hidden = !(inSeason && nav); box.querySelector('.tarifas').innerHTML = nav; }
 }
+const depositFor = plan => plan && plan.deposit != null ? Number(plan.deposit) : Number(RULES.deposit);
 const extraHourFor = plan => plan && plan.extra_hour != null ? Number(plan.extra_hour) : Number(RULES.extra_hour);
 
 async function loadPacks() {
@@ -265,6 +266,7 @@ function updateSummary() {
   }
   const t = totals();
   document.querySelectorAll('.exh').forEach(e => e.textContent = eur(extraHourFor(t.plan)));
+  document.querySelectorAll('#bookingModal .depn').forEach(e => e.textContent = eur(depositFor(t.plan)));
   const rows = [];
   if (t.pack) rows.push([`${t.pack.name} (sala incluida)`, eur(t.base)]);
   else if (t.plan) rows.push([`Sala · ${t.plan.label} (${t.plan.hours_range})`, eur(t.base)]);
@@ -272,7 +274,7 @@ function updateSummary() {
   if (t.cl) rows.push(['Servicio de limpieza', eur(t.cl)]);
   if (t.disc) rows.push([`Cupón ${coupon.code}`, '−' + eur(t.disc)]);
   $('sum').innerHTML = rows.map(r => `<div class="r"><span>${esc(r[0])}</span><span>${r[1]}</span></div>`).join('') +
-    `<div class="r tot"><span>Total orientativo</span><span>${eur(t.total)}</span></div><div class="r" style="font-size:.84rem;color:var(--ink-s)"><span>Fianza (se devuelve después del evento)</span><span>${eur(RULES.deposit)}</span></div>`;
+    `<div class="r tot"><span>Total orientativo</span><span>${eur(t.total)}</span></div><div class="r" style="font-size:.84rem;color:var(--ink-s)"><span>Fianza (se devuelve después del evento)</span><span>${eur(depositFor(t.plan))}</span></div>`;
 }
 
 function openModal(date, packId, eventId) {

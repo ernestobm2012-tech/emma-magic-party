@@ -65,13 +65,13 @@ async function start() {
   if (error || !r || !own) return fail('Este enlace no es válido o ha caducado');
   const o = own.owner || {}, rules = own.rules || {};
   const [{ data: plan }, { data: pack }] = await Promise.all([
-    r.pricing_plan_id ? db.from('emma_pricing_plans').select('label,price,extra_hour').eq('id', r.pricing_plan_id).maybeSingle() : { data: null },
+    r.pricing_plan_id ? db.from('emma_pricing_plans').select('label,price,extra_hour,deposit').eq('id', r.pricing_plan_id).maybeSingle() : { data: null },
     r.pack_id ? db.from('emma_packs').select('name,price').eq('id', r.pack_id).maybeSingle() : { data: null },
   ]);
   const base = pack ? Number(pack.price || 0) : Number(plan?.price || 0);
   const eh = Number(r.extra_hours || 0) * Number(plan?.extra_hour ?? rules.extra_hour ?? 25), cl = r.wants_cleaning ? Number(rules.cleaning || 30) : 0, disc = Number(r.discount_amount || 0);
   const total = r.manual_price != null ? Number(r.manual_price) : Math.max(0, base + eh + cl - disc);
-  const deposit = Number(rules.deposit || 50), capacity = rules.capacity || 52;
+  const deposit = Number(plan?.deposit ?? rules.deposit ?? 50), capacity = rules.capacity || 52;
   $('lead').textContent = r.already_signed ? 'Este contrato ya está firmado. ¡Gracias!' : 'Léelo con calma, rellena tus datos y fírmalo con el dedo.';
   const tenant = `<span class="fill" data-name>${esc(r.full_name)}</span>`;
   const doc = `<div class="card doc" id="doc"><h2>CONTRATO DE ARRENDAMIENTO DE SALA DE EVENTOS</h2>
